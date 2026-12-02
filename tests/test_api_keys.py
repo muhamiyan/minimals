@@ -28,6 +28,46 @@ def test_list_api_keys_is_camel_case(member):
     }
 
 
+def test_create_api_key_with_expiry(member):
+    response = member.post(
+        "/api/v1/account/api-keys", json={"name": "ci", "expiresInDays": 30}
+    )
+    assert response.status_code == 201
+
+    items = member.get("/api/v1/account/api-keys").get_json()["items"]
+    assert items[0]["expiresOn"]
+
+
+def test_create_api_key_rejects_invalid_expiry(member):
+    response = member.post(
+        "/api/v1/account/api-keys", json={"name": "ci", "expiresInDays": 0}
+    )
+    assert response.status_code == 400
+    assert set(response.get_json()) == {"message"}
+
+
+def test_expired_api_key_is_rejected(app, member):
+    key = member.post("/api/v1/account/api-keys", json={"name": "ci"}).get_json()[
+        "key"
+    ]
+
+    from datetime import UTC, datetime, timedelta
+
+    from app.account.models import ApiKey
+    from framework.extensions import db
+
+    with app.app_context():
+        row = db.session.scalar(db.select(ApiKey).where(ApiKey.prefix == key[:10]))
+        row.expires_on = datetime.now(UTC) - timedelta(days=1)
+        db.session.commit()
+
+    fresh = app.test_client()
+    response = fresh.get("/api/v1/auth/me", headers={"X-API-Key": key})
+
+    assert response.status_code == 401
+    assert response.get_json() == {"message": "invalid_api_key"}
+
+
 def test_api_keys_are_scoped_to_the_owner(member, admin):
     member.post("/api/v1/account/api-keys", json={"name": "local"})
 

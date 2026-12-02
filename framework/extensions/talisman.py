@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Flask
 
 DEFAULT_CSP = (
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; font-src 'self'; base-uri 'self'; object-src 'none'"
 )
 
@@ -22,6 +22,7 @@ def init_talisman(app: Flask) -> None:
         app,
         content_security_policy=csp,
         content_security_policy_report_only=False,
+        content_security_policy_nonce_in=["script-src"],
         force_https=app.config.get("FORCE_HTTPS", False),
         session_cookie_secure=True,
         strict_transport_security=True,

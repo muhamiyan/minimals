@@ -50,6 +50,7 @@ def upgrade() -> None:
         sa.Column("user_id", sa.String(length=36), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("created_on", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column("expires_on", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_table(
         "user_preferences",

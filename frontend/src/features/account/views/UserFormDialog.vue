@@ -39,6 +39,9 @@ const isActive = ref(true)
 const roleNames = ref<string[]>([])
 const saving = ref(false)
 const error = ref('')
+const resetPassword = ref('')
+const resetting = ref(false)
+const resetError = ref('')
 
 const usernameError = computed(() =>
   username.value.trim() && !isUsernameValid(username.value)
@@ -56,6 +59,8 @@ function resetForm() {
   isActive.value = user?.isActive ?? true
   roleNames.value = [...(user?.roles ?? [])]
   error.value = ''
+  resetPassword.value = ''
+  resetError.value = ''
 }
 
 watch(() => props.user, resetForm, { immediate: true })
@@ -92,7 +97,22 @@ const actions = computed(() => [
   },
 ])
 
+async function onResetPassword() {
+  if (!props.user || resetting.value) return
+  resetting.value = true
+  resetError.value = ''
+  const ok = await store.resetPassword(props.user.id, resetPassword.value)
+  resetting.value = false
+  if (!ok) {
+    resetError.value = store.error
+    return
+  }
+  resetPassword.value = ''
+  toast.success(t('account.passwordReset'))
+}
+
 async function onSave() {
+  if (saving.value) return
   if (isCreate.value && usernameError.value) return
   saving.value = true
   error.value = ''
@@ -198,6 +218,32 @@ async function onSave() {
         v-model="isActive"
         :label="t('account.isActive')"
       />
+
+      <div
+        v-if="!isCreate"
+        class="space-y-3 border-t border-outline-gray-1 pt-4"
+      >
+        <div class="text-base-medium text-ink-gray-8">
+          {{ t('account.resetPassword') }}
+        </div>
+        <ErrorMessage v-if="resetError" :message="resetError" />
+        <Password
+          v-model="resetPassword"
+          :label="t('account.newPassword')"
+          placeholder="••••••••"
+          autocomplete="new-password"
+        />
+        <PasswordRules :password="resetPassword" />
+        <Button
+          variant="subtle"
+          theme="gray"
+          icon-left="lucide-key-round"
+          :label="t('account.resetPassword')"
+          :loading="resetting"
+          :disabled="!resetPassword"
+          @click="onResetPassword"
+        />
+      </div>
     </div>
   </Dialog>
 </template>

@@ -17,7 +17,7 @@ bp = BlueprintFactory("account_api_key", __name__, url_prefix="/api/v1/account")
 def create_api_key():
     dto = ApiKeyCreateIn.validate(request.get_json(silent=True) or {})
     raw_key, masked_name = ApiKeyService().create(
-        user_id=current_user.id, name=dto.name
+        user_id=current_user.id, name=dto.name, expires_in_days=dto.expires_in_days
     )
     return created({"key": raw_key, "name": masked_name})
 

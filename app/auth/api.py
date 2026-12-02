@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import current_app, request
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.auth.dto import LoginIn, RegisterIn, RegistrationModeIn
+from app.auth.dto import ChangePasswordIn, LoginIn, RegisterIn, RegistrationModeIn
 from app.auth.presenters import UserOut
 from app.auth.services import AuthService
 from app.infra.csrf import clear_session_keep_csrf
@@ -74,7 +74,7 @@ def logout():
     logout_user()
     AuthService().record_logout(user_id)
     response, status = ok({"message": "logged_out"})
-    response.delete_cookie("remember_token")
+    response.delete_cookie(current_app.config["REMEMBER_COOKIE_NAME"])
     return response, status
 
 
@@ -82,3 +82,12 @@ def logout():
 @login_required
 def me():
     return ok(_serialize_user(current_user))
+
+
+@bp.post("/password")
+@login_required
+@_auth_rate_limit
+def change_password():
+    dto = ChangePasswordIn.validate(request.get_json(silent=True) or {})
+    AuthService().change_password(current_user.id, dto)
+    return ok({"message": "password_changed"})

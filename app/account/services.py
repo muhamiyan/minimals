@@ -3,8 +3,17 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
-from app.account.dto import MenuPreferenceIn, RoleUpdateIn, UserCreateIn, UserUpdateIn
+from werkzeug.security import generate_password_hash
+
+from app.account.dto import (
+    MenuPreferenceIn,
+    RoleUpdateIn,
+    UserCreateIn,
+    UserPasswordResetIn,
+    UserUpdateIn,
+)
 from app.account.models import ApiKey, UserPreference, generate_api_key
 from app.account.repositories import (
     AccountRepository,
@@ -55,6 +64,15 @@ class AccountService(ServiceBase[AccountRepository]):
             raise NotFound("user_not_found")
 
         data = dto.model_dump(exclude_unset=True, exclude_none=True)
+
+        new_role = data.get("app_role", user.app_role)
+        new_active = bool(data.get("active", user.active))
+        losing_admin = user.app_role == "admin" and user.active and (
+            new_role != "admin" or not new_active
+        )
+        if losing_admin and self._repo.count_active_admins() <= 1:
+            raise InvalidOperation("last_admin")
+
         if "username" in data:
             new_username = data["username"]
             existing = self._repo.find_user_by_username(new_username)
@@ -84,6 +102,22 @@ class AccountService(ServiceBase[AccountRepository]):
         )
         self._commit()
         return user
+
+    def reset_password(
+        self, user_id: str, dto: UserPasswordResetIn, *, actor_id: str
+    ) -> None:
+        user = self._repo.get_user(user_id)
+        if user is None:
+            raise NotFound("user_not_found")
+
+        user.password = generate_password_hash(dto.password)
+        audit_log(
+            "user_password_reset",
+            user_id=actor_id,
+            resource=f"users/{user_id}",
+            details={},
+        )
+        self._commit()
 
     def create_user(self, dto: UserCreateIn, *, actor_id: str) -> User:
         if self._repo.find_user_by_email(dto.email) is not None:
@@ -193,16 +227,24 @@ class ApiKeyService(ServiceBase[ApiKeyRepository]):
         super().__init__(repo)
         self._users = users or UserRepository()
 
-    def create(self, user_id: str, name: str) -> tuple[str, str]:
+    def create(
+        self, user_id: str, name: str, expires_in_days: int | None = None
+    ) -> tuple[str, str]:
         if self._users.get(user_id) is None:
             raise NotFound("user_not_found")
 
+        expires_on = (
+            datetime.now(UTC) + timedelta(days=expires_in_days)
+            if expires_in_days is not None
+            else None
+        )
         raw_key = generate_api_key()
         api_key = ApiKey(
             key_hash=ApiKey.hash_key(raw_key),
             prefix=raw_key[:10],
             name=name,
             user_id=user_id,
+            expires_on=expires_on,
         )
         self._repo.add(api_key)
         self._flush()
@@ -233,9 +275,15 @@ class ApiKeyService(ServiceBase[ApiKeyRepository]):
 
     def verify(self, raw_key: str) -> ApiKey | None:
         api_key = self._repo.find_by_prefix(raw_key[:10])
-        if api_key and ApiKey.verify_key(api_key.key_hash, raw_key):
-            return api_key
-        return None
+        if api_key is None or not ApiKey.verify_key(api_key.key_hash, raw_key):
+            return None
+        if api_key.expires_on is not None:
+            expires_on = api_key.expires_on
+            if expires_on.tzinfo is None:
+                expires_on = expires_on.replace(tzinfo=UTC)
+            if expires_on <= datetime.now(UTC):
+                return None
+        return api_key
 
 
 MENU_KEY = "menu"

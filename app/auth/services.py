@@ -3,13 +3,13 @@ from __future__ import annotations
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.auth.dto import RegisterIn
+from app.auth.dto import ChangePasswordIn, RegisterIn
 from app.auth.models import MEMBER_ROLE, User
 from app.auth.repositories import RoleRepository, UserRepository
 from app.infra.audit import log as audit_log
 from app.infra.registration import get_registration_mode, save_registration_mode
 from framework.base import ServiceBase
-from framework.exceptions import Conflict, DomainException, Forbidden
+from framework.exceptions import Conflict, DomainException, Forbidden, NotFound
 
 
 class AuthService(ServiceBase[UserRepository]):
@@ -107,6 +107,29 @@ class AuthService(ServiceBase[UserRepository]):
 
     def record_logout(self, user_id: str) -> None:
         audit_log("logout", resource="auth/logout", details={}, user_id=user_id)
+        self._commit()
+
+    def change_password(self, user_id: str, dto: ChangePasswordIn) -> None:
+        user = self._repo.get(user_id)
+        if user is None:
+            raise NotFound("user_not_found")
+        if not check_password_hash(user.password, dto.current_password):
+            audit_log(
+                "password_change_failure",
+                user_id=user_id,
+                resource="auth/password",
+                details={"reason": "invalid_current_password"},
+            )
+            self._commit()
+            raise Forbidden("invalid_current_password")
+
+        user.password = generate_password_hash(dto.password)
+        audit_log(
+            "password_changed",
+            user_id=user_id,
+            resource="auth/password",
+            details={},
+        )
         self._commit()
 
     def authenticate(self, identifier: str, password: str) -> User | None:

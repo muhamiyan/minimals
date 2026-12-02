@@ -39,23 +39,8 @@ class UsernamePolicy:
         return value
 
 
-class CredentialPolicy(UsernamePolicy):
-    """Validation mixin for email / password / full_name.
-
-    Username rules come from :class:`UsernamePolicy`. Email is normalised in
-    ``mode="before"`` so declared length bounds apply to the cleaned value
-    rather than to the raw input.
-    """
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, value):
-        if not isinstance(value, str):
-            return value
-        value = value.strip().lower()
-        if not EMAIL_PATTERN.match(value):
-            raise ValueError("invalid_email")
-        return value
+class PasswordPolicy:
+    """Password strength rule, shared by every DTO carrying a new password."""
 
     @field_validator("password")
     @classmethod
@@ -70,6 +55,26 @@ class CredentialPolicy(UsernamePolicy):
             raise ValueError("password_must_contain_special_character")
         return value
 
+
+class CredentialPolicy(UsernamePolicy, PasswordPolicy):
+    """Validation mixin for email / password / full_name.
+
+    Username rules come from :class:`UsernamePolicy` and the password rule
+    from :class:`PasswordPolicy`. Email is normalised in ``mode="before"`` so
+    declared length bounds apply to the cleaned value rather than to the raw
+    input.
+    """
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        if not isinstance(value, str):
+            return value
+        value = value.strip().lower()
+        if not EMAIL_PATTERN.match(value):
+            raise ValueError("invalid_email")
+        return value
+
     @field_validator("full_name")
     @classmethod
     def check_full_name(cls, value):
@@ -78,4 +83,10 @@ class CredentialPolicy(UsernamePolicy):
         return value
 
 
-__all__ = ["EMAIL_PATTERN", "PASSWORD_SPECIAL", "CredentialPolicy", "UsernamePolicy"]
+__all__ = [
+    "EMAIL_PATTERN",
+    "PASSWORD_SPECIAL",
+    "CredentialPolicy",
+    "PasswordPolicy",
+    "UsernamePolicy",
+]

@@ -296,3 +296,64 @@ def test_create_user_rejects_weak_password(admin):
     )
     assert response.status_code == 400
     assert response.get_json() == {"message": "password_password_must_contain_uppercase"}
+
+
+def test_admin_reset_password(admin, member):
+    member_id = find_user(admin, "member")["id"]
+
+    response = admin.patch(
+        f"/api/v1/account/users/{member_id}/password",
+        json={"newPassword": "N3w!Str0ngPass"},
+    )
+    assert response.status_code == 200
+    assert response.get_json() == {"message": "password_reset"}
+
+    member.post("/api/v1/auth/logout")
+    login = member.post(
+        "/api/v1/auth/login",
+        json={"identifier": "member", "password": "N3w!Str0ngPass"},
+    )
+    assert login.status_code == 200
+
+
+def test_reset_password_requires_admin(member):
+    response = member.patch(
+        "/api/v1/account/users/some-id/password",
+        json={"newPassword": "N3w!Str0ngPass"},
+    )
+
+    assert response.status_code == 403
+    assert response.get_json() == {"message": "forbidden"}
+
+
+def test_reset_password_rejects_weak(admin, member):
+    member_id = find_user(admin, "member")["id"]
+
+    response = admin.patch(
+        f"/api/v1/account/users/{member_id}/password", json={"newPassword": "weak"}
+    )
+
+    assert response.status_code == 400
+    assert set(response.get_json()) == {"message"}
+
+
+def test_last_admin_cannot_demote_self(admin):
+    me = admin.get("/api/v1/auth/me").get_json()
+
+    response = admin.patch(
+        f"/api/v1/account/users/{me['id']}", json={"appRole": "user"}
+    )
+
+    assert response.status_code == 422
+    assert response.get_json() == {"message": "last_admin"}
+
+
+def test_last_admin_cannot_deactivate_self(admin):
+    me = admin.get("/api/v1/auth/me").get_json()
+
+    response = admin.patch(
+        f"/api/v1/account/users/{me['id']}", json={"isActive": False}
+    )
+
+    assert response.status_code == 422
+    assert response.get_json() == {"message": "last_admin"}

@@ -4,7 +4,13 @@ from __future__ import annotations
 from flask import request
 from flask_login import current_user, login_required
 
-from app.account.dto import RoleCreateIn, RoleUpdateIn, UserCreateIn, UserUpdateIn
+from app.account.dto import (
+    RoleCreateIn,
+    RoleUpdateIn,
+    UserCreateIn,
+    UserPasswordResetIn,
+    UserUpdateIn,
+)
 from app.account.presenters import RoleOut, UserAdminOut
 from app.account.services import AccountService
 from framework.api import (
@@ -73,6 +79,17 @@ def update_user(user_id: str):
     dto = UserUpdateIn.validate(request.get_json(silent=True) or {})
     user = AccountService().update_user(user_id, dto, actor_id=current_user.id)
     return ok(UserAdminOut.from_user(user).to_dict())
+
+
+@bp.patch("/users/<user_id>/password")
+@login_required
+def reset_user_password(user_id: str):
+    if denied := require_role("admin"):
+        return denied
+
+    dto = UserPasswordResetIn.validate(request.get_json(silent=True) or {})
+    AccountService().reset_password(user_id, dto, actor_id=current_user.id)
+    return ok({"message": "password_reset"})
 
 
 # Roles

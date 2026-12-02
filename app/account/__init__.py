@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 from app.account.api import bp
-from app.account.dto import MenuPreferenceIn, RoleCreateIn, RoleUpdateIn, UserUpdateIn
+from app.account.dto import (
+    MenuPreferenceIn,
+    RoleCreateIn,
+    RoleUpdateIn,
+    UserPasswordResetIn,
+    UserUpdateIn,
+)
 from app.account.models import ApiKey, UserPreference
 from app.account.presenters import MenuPreferenceOut, RoleOut, UserAdminOut
 from app.account.services import AccountService, ApiKeyService, PreferenceService
@@ -21,6 +27,7 @@ __all__ = [
     "RoleUpdateIn",
     "User",
     "UserAdminOut",
+    "UserPasswordResetIn",
     "UserPreference",
     "UserUpdateIn",
     "bp",

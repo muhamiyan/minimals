@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import {
   Avatar,
   Button,
+  ErrorMessage,
   FormControl,
+  Password,
   SettingsBody,
   SettingsContent,
   SettingsDialog,
@@ -23,6 +25,7 @@ import type { DropInfo, MoveContext, TreeNode } from 'frappe-ui'
 
 import { useAuthStore } from '@/features/auth/store'
 import BrandLogo from '@/shared/components/BrandLogo.vue'
+import PasswordRules from '@/shared/components/PasswordRules.vue'
 import { languageOptions } from '@/app/i18n'
 import { brand, type BrandMeta } from '@/shared/brand'
 import LogoCropper from './LogoCropper.vue'
@@ -65,6 +68,34 @@ const memberSince = computed(() => {
 })
 
 const menuBusy = computed(() => menu.saving || !menu.loaded)
+
+const currentPassword = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const passwordSaving = ref(false)
+const passwordError = ref('')
+
+const passwordMismatch = computed(() =>
+  confirmPassword.value && newPassword.value !== confirmPassword.value
+    ? t('settings.profile.passwordMismatch')
+    : '',
+)
+
+async function onChangePassword() {
+  if (passwordSaving.value || passwordMismatch.value) return
+  passwordSaving.value = true
+  passwordError.value = ''
+  const ok = await auth.changePassword(currentPassword.value, newPassword.value)
+  passwordSaving.value = false
+  if (!ok) {
+    passwordError.value = auth.error
+    return
+  }
+  currentPassword.value = ''
+  newPassword.value = ''
+  confirmPassword.value = ''
+  toast.success(t('settings.profile.passwordChanged'))
+}
 
 const menuNodes = computed<TreeNode[]>(() =>
   menu.allItems.map((item) => ({
@@ -281,6 +312,46 @@ watch([open, activeTab], ([isOpen, tab]) => {
             <SettingsRow :title="t('settings.profile.memberSince')">
               <span class="text-base text-ink-gray-6">{{ memberSince }}</span>
             </SettingsRow>
+          </div>
+
+          <div class="mt-8 border-t border-outline-gray-1 pt-6">
+            <div class="text-base-medium leading-tighter text-ink-gray-8">
+              {{ t('settings.profile.changePassword') }}
+            </div>
+            <p class="mt-1 text-p-sm leading-5 text-ink-gray-5">
+              {{ t('settings.profile.changePasswordDescription') }}
+            </p>
+            <form class="mt-4 space-y-4" @submit.prevent="onChangePassword">
+              <ErrorMessage v-if="passwordError" :message="passwordError" />
+              <Password
+                v-model="currentPassword"
+                :label="t('settings.profile.currentPassword')"
+                autocomplete="current-password"
+                required
+              />
+              <Password
+                v-model="newPassword"
+                :label="t('settings.profile.newPassword')"
+                :error="passwordMismatch"
+                autocomplete="new-password"
+                required
+              />
+              <PasswordRules :password="newPassword" />
+              <Password
+                v-model="confirmPassword"
+                :label="t('settings.profile.confirmPassword')"
+                :error="passwordMismatch"
+                autocomplete="new-password"
+                required
+              />
+              <Button
+                type="submit"
+                variant="solid"
+                theme="gray"
+                :label="t('settings.profile.changePassword')"
+                :loading="passwordSaving"
+              />
+            </form>
           </div>
 
           <div

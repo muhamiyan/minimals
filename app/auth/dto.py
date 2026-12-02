@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import field_validator
 
-from app.infra.validation import CredentialPolicy
+from app.infra.validation import CredentialPolicy, PasswordPolicy
 from framework.base import DTOBase
 
 
@@ -41,4 +41,15 @@ class RegistrationModeIn(DTOBase):
     mode: Literal["open", "closed"]
 
 
-__all__ = ["LoginIn", "RegisterIn", "RegistrationModeIn"]
+class ChangePasswordIn(DTOBase, PasswordPolicy):
+    """Validate a self-service password change payload."""
+
+    model_config = dict(DTOBase.model_config, extra="ignore")
+
+    current_password: str = DTOBase.field(
+        ..., alias="currentPassword", min_length=1, max_length=255
+    )
+    password: str = DTOBase.field(..., alias="newPassword", min_length=8, max_length=255)
+
+
+__all__ = ["ChangePasswordIn", "LoginIn", "RegisterIn", "RegistrationModeIn"]

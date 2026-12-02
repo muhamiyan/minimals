@@ -138,6 +138,20 @@ export const useAccountStore = defineStore('account', () => {
     }
   }
 
+  async function resetPassword(id: string, password: string): Promise<boolean> {
+    error.value = ''
+    try {
+      await api.patch(`/account/users/${id}/password`, { newPassword: password })
+      return true
+    } catch (e: any) {
+      error.value = getErrorMessage(
+        e,
+        i18n.global.t('account.errors.resetPasswordFailed'),
+      )
+      return false
+    }
+  }
+
   return {
     items,
     total,
@@ -151,5 +165,6 @@ export const useAccountStore = defineStore('account', () => {
     fetchRoles,
     createUser,
     updateUser,
+    resetPassword,
   }
 })

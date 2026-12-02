@@ -9,6 +9,8 @@ from html import escape
 
 from flask import (
     Flask,
+    has_request_context,
+    request,
     send_from_directory,
 )
 from flask_wtf.csrf import generate_csrf
@@ -129,6 +131,21 @@ def _apply_seo(html: str, seo: dict) -> str:
     return html
 
 
+def _apply_script_nonce(html: str, nonce: str) -> str:
+    """Add the per-request CSP nonce to inline ``<script>`` tags.
+
+    External scripts (``src=``) are covered by ``script-src 'self'`` and are
+    left untouched; a tag that already carries a nonce is skipped.
+    """
+    if not nonce:
+        return html
+    return re.sub(
+        r"<script(?![^>]*\bsrc=)(?![^>]*\bnonce=)([^>]*)>",
+        lambda match: f'<script{match.group(1)} nonce="{nonce}">',
+        html,
+    )
+
+
 def _render_index_html(
     static_root: str, index_context: IndexContextProvider | None = None
 ) -> str:
@@ -140,6 +157,9 @@ def _render_index_html(
     set last and cannot be overridden). When the context carries an ``seo``
     mapping it is additionally injected into ``<head>`` server-side; ``seo``
     itself is never exposed as a window global.
+
+    Inline scripts receive the request's CSP nonce (set by Talisman) so the
+    policy can drop ``'unsafe-inline'`` from ``script-src``.
     """
     boot: dict = {}
     if index_context is not None:
@@ -155,7 +175,8 @@ def _render_index_html(
     html = template.render(boot=boot)
     if isinstance(seo, dict):
         html = _apply_seo(html, seo)
-    return html
+    nonce = getattr(request, "csp_nonce", "") if has_request_context() else ""
+    return _apply_script_nonce(html, nonce)
 
 
 def _serve_index(static_root: str, index_context: IndexContextProvider | None = None):

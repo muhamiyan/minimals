@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import secrets
+from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
@@ -47,6 +48,9 @@ class ApiKey(db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_on: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_on: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     # Relationship to User

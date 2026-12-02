@@ -23,6 +23,16 @@ class AccountRepository(RepositoryBase[User]):
     def find_user_by_email(self, email: str) -> User | None:
         return self.find_one(email=email)
 
+    def count_active_admins(self) -> int:
+        return (
+            db.session.scalar(
+                select(func.count(User.id)).where(
+                    User.app_role == "admin", User.active.is_(True)
+                )
+            )
+            or 0
+        )
+
     def list_users(
         self, *, search: str | None = None, page: int = 1, per_page: int = 20
     ) -> tuple[list[User], int]:

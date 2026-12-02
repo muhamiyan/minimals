@@ -30,6 +30,7 @@ class ApiKeyOut(PresenterBase):
     prefix: str
     is_active: bool = PresenterBase.field(True, alias="isActive")
     created_on: str | None = PresenterBase.field(None, alias="createdOn")
+    expires_on: str | None = PresenterBase.field(None, alias="expiresOn")
 
     @classmethod
     def from_api_key(cls, key: ApiKey) -> ApiKeyOut:

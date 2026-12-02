@@ -38,6 +38,7 @@ function onPerPage(value: SelectOptionValue | null | undefined) {
       v-model="search"
       type="search"
       :placeholder="props.placeholder ?? t('shared.search')"
+      :aria-label="props.placeholder ?? t('shared.search')"
       class="w-full min-w-0 sm:w-56"
     />
     <div class="flex w-full min-w-0 flex-wrap items-center gap-2">

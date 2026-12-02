@@ -296,3 +296,61 @@ def test_login_works_while_registration_closed(admin, client):
     )
     assert response.status_code == 200
     assert response.get_json()["username"] == "admin"
+
+
+def test_change_password_requires_login(client):
+    response = client.post(
+        "/api/v1/auth/password",
+        json={"currentPassword": "Str0ng!Pass", "newPassword": "N3w!Str0ngPass"},
+    )
+
+    assert response.status_code == 401
+    assert response.get_json() == {"message": "unauthorized"}
+
+
+def test_change_password_updates_and_rehashes(client):
+    register(client)
+
+    response = client.post(
+        "/api/v1/auth/password",
+        json={"currentPassword": "Str0ng!Pass", "newPassword": "N3w!Str0ngPass"},
+    )
+    assert response.status_code == 200
+    assert response.get_json() == {"message": "password_changed"}
+
+    client.post("/api/v1/auth/logout")
+    old = client.post(
+        "/api/v1/auth/login",
+        json={"identifier": "alice", "password": "Str0ng!Pass"},
+    )
+    assert old.status_code == 401
+
+    new = client.post(
+        "/api/v1/auth/login",
+        json={"identifier": "alice", "password": "N3w!Str0ngPass"},
+    )
+    assert new.status_code == 200
+
+
+def test_change_password_rejects_wrong_current(client):
+    register(client)
+
+    response = client.post(
+        "/api/v1/auth/password",
+        json={"currentPassword": "Wr0ng!Pass", "newPassword": "N3w!Str0ngPass"},
+    )
+
+    assert response.status_code == 403
+    assert response.get_json() == {"message": "invalid_current_password"}
+
+
+def test_change_password_rejects_weak_new(client):
+    register(client)
+
+    response = client.post(
+        "/api/v1/auth/password",
+        json={"currentPassword": "Str0ng!Pass", "newPassword": "weak"},
+    )
+
+    assert response.status_code == 400
+    assert set(response.get_json()) == {"message"}

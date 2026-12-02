@@ -140,6 +140,7 @@ Tidak ada CLI generator di project ini (berbeda dengan root `cells`).
 | POST | /api/v1/auth/login | Login (public, rate-limited) |
 | POST | /api/v1/auth/logout | Logout (session) |
 | GET | /api/v1/auth/me | Current user (session) |
+| POST | /api/v1/auth/password | Change own password (session) |
 | GET | /api/v1/auth/registration | Registration mode open/closed (public) |
 | PUT | /api/v1/auth/registration | Set registration mode (admin) |
 | GET | /api/v1/setup/status | First-run setup status (public; engine/URL only for loopback clients) |
@@ -149,6 +150,7 @@ Tidak ada CLI generator di project ini (berbeda dengan root `cells`).
 | GET | /api/v1/account/users | List users (admin) |
 | GET | /api/v1/account/users/:id | Fetch one user (owner or admin) |
 | PATCH | /api/v1/account/users/:id | Update user (admin) |
+| PATCH | /api/v1/account/users/:id/password | Reset user password (admin) |
 | POST | /api/v1/account/users | Create user with chosen appRole (admin) |
 | GET | /api/v1/account/roles | List roles (admin) |
 | POST | /api/v1/account/roles | Create role (admin) |

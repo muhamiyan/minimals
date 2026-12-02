@@ -74,6 +74,23 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<boolean> {
+    error.value = ''
+    try {
+      await api.post('/auth/password', { currentPassword, newPassword })
+      return true
+    } catch (e: any) {
+      error.value = getErrorMessage(
+        e,
+        i18n.global.t('settings.profile.passwordChangeFailed'),
+      )
+      return false
+    }
+  }
+
   async function logout() {
     try {
       await api.post('/auth/logout')
@@ -94,6 +111,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     fetchMe,
     fetchRegistrationMode,
+    changePassword,
     logout,
   }
 })

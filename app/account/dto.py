@@ -5,7 +5,7 @@ from typing import TypeVar
 
 from pydantic import field_validator, model_validator
 
-from app.infra.validation import CredentialPolicy, UsernamePolicy
+from app.infra.validation import CredentialPolicy, PasswordPolicy, UsernamePolicy
 from framework.base import DTOBase
 
 VALID_APP_ROLES = ("user", "admin")
@@ -58,6 +58,14 @@ class UserCreateIn(DTOBase, CredentialPolicy):
         return _check_app_role(v)
 
 
+class UserPasswordResetIn(DTOBase, PasswordPolicy):
+    """Validate an admin password-reset payload."""
+
+    model_config = dict(DTOBase.model_config, extra="ignore")
+
+    password: str = DTOBase.field(..., alias="newPassword", min_length=8, max_length=255)
+
+
 class RoleCreateIn(DTOBase):
     """Validate a role creation payload."""
 
@@ -82,6 +90,9 @@ class ApiKeyCreateIn(DTOBase):
     """Validate an API key creation payload."""
 
     name: str = DTOBase.field(..., max_length=100)
+    expires_in_days: int | None = DTOBase.field(
+        default=None, alias="expiresInDays", ge=1, le=3650
+    )
 
     @field_validator("name")
     @classmethod
@@ -119,5 +130,6 @@ __all__ = [
     "RoleCreateIn",
     "RoleUpdateIn",
     "UserCreateIn",
+    "UserPasswordResetIn",
     "UserUpdateIn",
 ]

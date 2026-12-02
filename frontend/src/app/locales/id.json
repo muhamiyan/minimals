@@ -27,7 +27,15 @@
       "email": "Email",
       "username": "Nama pengguna",
       "role": "Peran",
-      "memberSince": "Bergabung sejak"
+      "memberSince": "Bergabung sejak",
+      "changePassword": "Ubah kata sandi",
+      "changePasswordDescription": "Pilih kata sandi kuat yang tidak dipakai di tempat lain.",
+      "currentPassword": "Kata sandi saat ini",
+      "newPassword": "Kata sandi baru",
+      "confirmPassword": "Konfirmasi kata sandi baru",
+      "passwordMismatch": "Kata sandi tidak cocok",
+      "passwordChanged": "Kata sandi diubah.",
+      "passwordChangeFailed": "Kata sandi gagal diubah."
     },
     "preferences": {
       "title": "Preferensi",
@@ -169,10 +177,14 @@
     "createUser": "Buat pengguna",
     "userUpdated": "Pengguna diperbarui.",
     "userCreated": "Pengguna ditambahkan.",
+    "resetPassword": "Atur ulang kata sandi",
+    "newPassword": "Kata sandi baru",
+    "passwordReset": "Kata sandi diatur ulang.",
     "errors": {
       "loadUsersFailed": "Gagal memuat pengguna.",
       "updateUserFailed": "Gagal memperbarui pengguna.",
-      "createUserFailed": "Gagal menambah pengguna."
+      "createUserFailed": "Gagal menambah pengguna.",
+      "resetPasswordFailed": "Gagal mengatur ulang kata sandi."
     }
   },
   "shared": {
@@ -263,8 +275,10 @@
     "idx_invalid": "Indeks tidak valid",
     "integrity_error": "Pelanggaran integritas data",
     "internal_server_error": "Terjadi kesalahan server",
+    "last_admin": "Tidak bisa menghapus administrator terakhir",
     "invalid_api_key": "API key tidak valid",
     "invalid_app_role": "Peran aplikasi tidak valid",
+    "invalid_current_password": "Kata sandi saat ini salah",
     "invalid_date": "Tanggal tidak valid",
     "invalid_db_credentials": "Kredensial basis data tidak valid",
     "invalid_db_host": "Host basis data tidak valid",
