@@ -1,32 +1,16 @@
 ﻿<script setup lang="ts">
-import { contentValue } from '@/shared/siteContent'
 import { Button } from 'frappe-ui'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { heroSlides, PPDB_URL } from '../content'
+import { heroSlides } from '../content'
 
 const { t } = useI18n()
 
-const infoCards = [
-  {
-    icon: 'lucide-calendar-days',
-    label: 'landing.hero.periodLabel',
-    path: 'ppdb.period',
-    fallback: 'landing.ppdb.period',
-  },
-  {
-    icon: 'lucide-clock',
-    label: 'landing.hero.hoursLabel',
-    path: 'ppdb.hours',
-    fallback: 'landing.hero.hours',
-  },
-  {
-    icon: 'lucide-map-pin',
-    label: 'landing.hero.locationLabel',
-    path: 'ppdb.location',
-    fallback: 'landing.hero.location',
-  },
+const highlights = [
+  { icon: 'lucide-book-open', label: 'landing.hero.highlights.curriculum' },
+  { icon: 'lucide-shield-check', label: 'landing.hero.highlights.values' },
+  { icon: 'lucide-school', label: 'landing.hero.highlights.levels' },
 ]
 
 const current = ref(0)
@@ -100,11 +84,11 @@ function scrollToAbout() {
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Button
           :label="t('landing.hero.ctaPpdb')"
-          :href="contentValue('ppdb.url', PPDB_URL)"
+          :route="{ name: 'Admission' }"
           size="lg"
           variant="solid"
           theme="green"
-          icon-right="lucide-arrow-up-right"
+          icon-right="lucide-arrow-right"
         />
         <Button
           :label="t('landing.hero.ctaProfile')"
@@ -118,18 +102,15 @@ function scrollToAbout() {
 
       <div class="mx-auto mt-14 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
         <div
-          v-for="item in infoCards"
+          v-for="item in highlights"
           :key="item.label"
           class="rounded-6 border border-outline-green-5 bg-surface-green-9/70 p-4 text-left"
         >
           <div class="w-fit rounded-4 bg-surface-green-7 p-2 text-ink-gray-1">
             <span :class="item.icon" class="size-5" aria-hidden="true" />
           </div>
-          <p class="mt-3 text-2xs-medium uppercase tracking-wide text-ink-gray-4">
+          <p class="mt-3 text-base-semibold text-ink-gray-1">
             {{ t(item.label) }}
-          </p>
-          <p class="mt-1 text-base-semibold text-ink-gray-1">
-            {{ contentValue(item.path, t(item.fallback)) }}
           </p>
         </div>
       </div>

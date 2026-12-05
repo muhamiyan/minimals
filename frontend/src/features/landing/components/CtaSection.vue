@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { contentHtml, contentText, contentValue } from '@/shared/siteContent'
+import { contentHtml, contentText } from '@/shared/siteContent'
 import { Button } from 'frappe-ui'
 import { useI18n } from 'vue-i18n'
-
-import { PPDB_URL } from '../content'
 
 const { t } = useI18n()
 </script>
@@ -32,18 +30,15 @@ const { t } = useI18n()
         <p class="mx-auto mt-3 max-w-2xl text-p-base text-ink-gray-6">
           <span v-html="contentHtml('ppdb.lead', t('landing.ppdb.lead'))" />
         </p>
-        <p class="mx-auto mt-2 max-w-2xl text-p-sm-medium text-ink-green-7">
-          {{ contentText('ppdb.period', t('landing.ppdb.period')) }}
-        </p>
 
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button
             :label="t('landing.ppdb.register')"
-            :href="contentValue('ppdb.url', PPDB_URL)"
+            :route="{ name: 'Admission' }"
             size="lg"
             variant="solid"
             theme="green"
-            icon-right="lucide-arrow-up-right"
+            icon-right="lucide-arrow-right"
           />
         </div>
       </div>

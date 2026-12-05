@@ -11,7 +11,7 @@ const { logoSrc, logoTone, onLogoError } = useBrandLogo()
 const links = [{ key: 'landing.nav.home', href: '/#top' }]
 
 const routeLinks = [
-  { key: 'landing.nav.ppdb', name: 'Ppdb' },
+  { key: 'landing.nav.ppdb', name: 'Admission' },
   { key: 'landing.nav.profile', name: 'Profile' },
   { key: 'landing.nav.structure', name: 'Structure' },
   { key: 'landing.nav.facilities', name: 'Facilities' },

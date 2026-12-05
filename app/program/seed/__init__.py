@@ -50,6 +50,7 @@ def seed_programs() -> tuple[int, int]:
                 "body": record["body"],
                 "status": "published",
                 "coverImage": _download_cover(record.get("cover", "")),
+                "registrationUrl": record.get("registrationUrl"),
                 "order": record.get("order", 0),
             }
         )

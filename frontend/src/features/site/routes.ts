@@ -20,8 +20,8 @@ export const siteRoutes: RouteRecordRaw[] = [
     meta: { title: 'Facilities' },
   },
   {
-    path: '/ppdb',
-    name: 'Ppdb',
+    path: '/admission',
+    name: 'Admission',
     component: () => import('./views/PpdbView.vue'),
     meta: { title: 'Admission' },
   },

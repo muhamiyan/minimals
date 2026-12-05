@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, ErrorMessage, FormControl, dialog, toast, Spinner } from 'frappe-ui'
+import { Button, ErrorMessage, FormControl, TabButtons, dialog, toast, Spinner } from 'frappe-ui'
 import { Editor, EditorContent, EditorFixedMenu, RichTextKit, articleToolbar } from 'frappe-ui/editor'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,10 +27,18 @@ const form = reactive({
   body: '',
   status: 'draft',
   coverImage: '',
+  registrationUrl: '',
+  registrationHours: '',
   order: 0,
 })
 const saving = ref(false)
 const deleting = ref(false)
+const activeTab = ref<'info' | 'admisi'>('info')
+
+const tabOptions = computed(() => [
+  { value: 'info', label: t('program.admin.tab.info') },
+  { value: 'admisi', label: t('program.admin.tab.admisi') },
+])
 
 const pageTitle = computed(() =>
   isEdit.value ? t('program.admin.editProgram') : t('program.admin.newProgram'),
@@ -52,6 +60,8 @@ onMounted(async () => {
       form.body = programs.program.body
       form.status = programs.program.status
       form.coverImage = programs.program.coverImage ?? ''
+      form.registrationUrl = programs.program.registrationUrl ?? ''
+      form.registrationHours = programs.program.registrationHours ?? ''
       form.order = programs.program.order
     }
   }
@@ -70,6 +80,8 @@ async function onSave() {
     body: form.body,
     status: form.status,
     coverImage: form.coverImage,
+    registrationUrl: form.registrationUrl.trim(),
+    registrationHours: form.registrationHours.trim(),
     order: form.order,
   }
   const saved = isEdit.value
@@ -123,72 +135,97 @@ function onDelete() {
     </div>
 
     <form v-else class="space-y-5" @submit.prevent="onSave">
-      <FormControl
-        v-model="form.title"
-        :label="t('program.admin.form.title')"
-        :placeholder="t('program.admin.form.titlePlaceholder')"
-        required
-      />
-      <FormControl
-        v-if="!isEdit"
-        v-model="form.slug"
-        :label="t('program.admin.form.slug')"
-        placeholder="generated-from-title"
-        :description="t('program.admin.form.slugHint')"
-      />
-      <div class="grid gap-4 sm:grid-cols-2">
-        <FormControl
-          v-model="form.level"
-          :label="t('program.admin.form.level')"
-          :placeholder="t('program.admin.form.levelPlaceholder')"
-        />
-        <FormControl
-          v-model.number="form.order"
-          type="number"
-          :label="t('program.admin.form.order')"
-        />
-      </div>
-      <FormControl
-        v-model="form.status"
-        type="select"
-        :label="t('program.admin.form.status')"
-        :options="[
-          { label: t('program.admin.form.draft'), value: 'draft' },
-          { label: t('program.admin.form.published'), value: 'published' },
-        ]"
+      <TabButtons
+        v-model="activeTab"
+        :options="tabOptions"
+        :aria-label="t('program.admin.tab.aria')"
+        fluid
       />
 
-      <CoverImageField
-        v-model="form.coverImage"
-        label-key="program.admin.form.cover"
-        upload-label-key="program.admin.form.uploadCover"
-        remove-label-key="program.admin.form.remove"
-        uploading-label-key="program.admin.form.uploading"
-      />
-
-      <div>
-        <div class="mb-1.5 text-base-medium text-ink-gray-7">
-          {{ t('program.admin.form.body') }}
+      <template v-if="activeTab === 'info'">
+        <FormControl
+          v-model="form.title"
+          :label="t('program.admin.form.title')"
+          :placeholder="t('program.admin.form.titlePlaceholder')"
+          required
+        />
+        <FormControl
+          v-if="!isEdit"
+          v-model="form.slug"
+          :label="t('program.admin.form.slug')"
+          placeholder="generated-from-title"
+          :description="t('program.admin.form.slugHint')"
+        />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <FormControl
+            v-model="form.level"
+            :label="t('program.admin.form.level')"
+            :placeholder="t('program.admin.form.levelPlaceholder')"
+          />
+          <FormControl
+            v-model.number="form.order"
+            type="number"
+            :label="t('program.admin.form.order')"
+          />
         </div>
-        <div
-          class="overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-elevation-2 focus-within:border-outline-gray-3"
-        >
-          <Editor
-            :model-value="form.body"
-            :extensions="[RichTextKit]"
-            format="html"
-            :placeholder="t('program.admin.form.bodyPlaceholder')"
-            @change="onEditorChange"
+        <FormControl
+          v-model="form.status"
+          type="select"
+          :label="t('program.admin.form.status')"
+          :options="[
+            { label: t('program.admin.form.draft'), value: 'draft' },
+            { label: t('program.admin.form.published'), value: 'published' },
+          ]"
+        />
+
+        <CoverImageField
+          v-model="form.coverImage"
+          label-key="program.admin.form.cover"
+          upload-label-key="program.admin.form.uploadCover"
+          remove-label-key="program.admin.form.remove"
+          uploading-label-key="program.admin.form.uploading"
+        />
+
+        <div>
+          <div class="mb-1.5 text-base-medium text-ink-gray-7">
+            {{ t('program.admin.form.body') }}
+          </div>
+          <div
+            class="overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-elevation-2 focus-within:border-outline-gray-3"
           >
-            <template #default>
-              <div class="border-b border-outline-gray-1 px-2 py-1.5">
-                <EditorFixedMenu :items="articleToolbar" size="sm" />
-              </div>
-              <EditorContent class="min-h-72 px-4 py-3" />
-            </template>
-          </Editor>
+            <Editor
+              :model-value="form.body"
+              :extensions="[RichTextKit]"
+              format="html"
+              :placeholder="t('program.admin.form.bodyPlaceholder')"
+              @change="onEditorChange"
+            >
+              <template #default>
+                <div class="border-b border-outline-gray-1 px-2 py-1.5">
+                  <EditorFixedMenu :items="articleToolbar" size="sm" />
+                </div>
+                <EditorContent class="min-h-72 px-4 py-3" />
+              </template>
+            </Editor>
+          </div>
         </div>
-      </div>
+      </template>
+
+      <template v-else>
+        <FormControl
+          v-model="form.registrationUrl"
+          :label="t('program.admin.form.registrationUrl')"
+          :placeholder="t('program.admin.form.registrationUrlPlaceholder')"
+          :description="t('program.admin.form.registrationUrlHint')"
+        />
+
+        <FormControl
+          v-model="form.registrationHours"
+          :label="t('program.admin.form.registrationHours')"
+          :placeholder="t('program.admin.form.registrationHoursPlaceholder')"
+          :description="t('program.admin.form.registrationHoursHint')"
+        />
+      </template>
 
       <div class="flex items-center justify-between gap-3 pt-2">
         <Button

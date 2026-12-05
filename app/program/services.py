@@ -57,6 +57,8 @@ class ProgramService(ServiceBase[ProgramRepository]):
             body=dto.body,
             status=dto.status,
             cover_image=dto.cover_image,
+            registration_url=dto.registration_url,
+            registration_hours=dto.registration_hours,
             order_index=dto.order_index,
             author_id=actor_id,
         )
@@ -82,7 +84,15 @@ class ProgramService(ServiceBase[ProgramRepository]):
             raise NotFound("program_not_found")
 
         data = dto.model_dump(exclude_unset=True)
-        for field in ("title", "level", "body", "cover_image", "order_index"):
+        for field in (
+            "title",
+            "level",
+            "body",
+            "cover_image",
+            "registration_url",
+            "registration_hours",
+            "order_index",
+        ):
             if field in data:
                 setattr(program, field, data[field])
         if "status" in data:

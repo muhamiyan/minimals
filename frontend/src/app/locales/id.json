@@ -106,7 +106,7 @@
     },
     "Landing": {
       "title": "Beranda",
-      "description": "Yayasan Islam Selaparang — pondok pesantren tradisional di Kediri, Lombok Barat, yang memadukan pendidikan agama dan pendidikan formal."
+      "description": "Yayasan Islam Selaparang — pondok pesantren di Kediri, Lombok Barat, yang memadukan pendidikan agama dan pendidikan formal."
     },
     "BlogList": {
       "title": "Artikel",
@@ -152,8 +152,8 @@
       "title": "Fasilitas Sekolah",
       "description": "Perpustakaan dan asrama di Pondok Pesantren Selaparang."
     },
-    "Ppdb": {
-      "title": "PPDB Online",
+    "Admission": {
+      "title": "Pendaftaran Online",
       "description": "Masa pendaftaran, tautan formulir, dan lembaga di Yayasan Islam Selaparang."
     },
     "Contact": {
@@ -574,15 +574,15 @@
     "openMap": "Buka di Google Maps"
   },
   "ppdbPage": {
-    "title": "PPDB Online",
+    "title": "Pendaftaran Online",
     "lead": "Pendaftaran santri baru Yayasan Islam Selaparang Kediri dibuka.",
-    "formTitle": "Daftar melalui formulir online",
     "formLead": "Pilih lembaga dan jurusan yang diinginkan, lalu isi formulir pendaftaran. Tautan akan dibuka di tab baru.",
-    "programsTitle": "Lembaga yang menerima pendaftaran"
+    "programsTitle": "Lembaga yang menerima pendaftaran",
+    "empty": "Belum ada lembaga yang membuka pendaftaran saat ini."
   },
   "profile": {
     "title": "Profil",
-    "lead": "Pondok Pesantren Selaparang (Perguruan NW) — pondok pesantren tradisional di Kediri, Lombok Barat.",
+    "lead": "Yayasan Pendidikan Islam Selaparang di Kediri, Lombok Barat.",
     "about": "Pondok Pesantren Selaparang mengintegrasikan pembelajaran agama tradisional dengan kehidupan sehari-hari. Yayasan terus mengembangkan pendidikan terpadu yang mengikuti kurikulum formal dan tetap berakar pada nilai pesantren.",
     "locationTitle": "Lokasi"
   },
@@ -623,6 +623,11 @@
         "order": "Urutan",
         "actions": "Aksi"
       },
+      "tab": {
+        "info": "Info",
+        "admisi": "Admisi",
+        "aria": "Bagian program"
+      },
       "form": {
         "title": "Judul",
         "titlePlaceholder": "Nama jenjang",
@@ -638,6 +643,12 @@
         "uploadCover": "Unggah sampul",
         "uploading": "Mengunggah {n}%",
         "remove": "Hapus",
+        "registrationUrl": "Tautan pendaftaran",
+        "registrationUrlPlaceholder": "https://forms.gle/…",
+        "registrationUrlHint": "Kosongkan jika program ini tidak membuka pendaftaran.",
+        "registrationHours": "Jam operasional pendaftaran",
+        "registrationHoursPlaceholder": "08.00–18.00 WITA · Senin–Sabtu",
+        "registrationHoursHint": "Kosongkan jika jam operasional mengikuti umum.",
         "body": "Isi jenjang",
         "bodyPlaceholder": "Tulis tentang jenjang ini…"
       },
@@ -735,7 +746,7 @@
       "home": "Beranda",
       "profile": "Profil",
       "information": "Informasi",
-      "ppdb": "PPDB Online",
+      "ppdb": "Pendaftaran Online",
       "structure": "Struktur Pengurus",
       "facilities": "Fasilitas Sekolah",
       "programs": "Jenjang Pendidikan",
@@ -749,15 +760,20 @@
       "scholarships": "Beasiswa"
     },
     "hero": {
-      "title": "Pondok pesantren tradisional,",
+      "title": "Yayasan Pendidikan Islam",
       "accent": "berakar pada ilmu dan akhlak",
-      "lead": "Pondok Pesantren Selaparang (Perguruan NW) menyatu dengan kehidupan sehari-hari — mulai dari MI dan MTs hingga MA, Ma'had, dan STIS Syariah di Kediri, Lombok Barat.",
+      "lead": "Pendidikan Islam yang menyatu dengan kehidupan sehari-hari — program pendidikan mulai dari MI dan MTs hingga MA, Ma'had, dan STIS Syariah di Kediri, Lombok Barat.",
       "periodLabel": "Masa pendaftaran",
       "period": "1 April – 10 Juli 2026",
       "hoursLabel": "Jam operasional",
       "hours": "08.00–18.00 WITA · Senin–Sabtu",
       "locationLabel": "Sekretariat pendaftaran",
       "location": "Ponpes Selaparang, Kediri, Lombok Barat",
+      "highlights": {
+        "curriculum": "Kurikulum formal",
+        "values": "Nilai pesantren",
+        "levels": "7+ jenjang"
+      },
       "ctaPpdb": "Daftar sekarang",
       "ctaProfile": "Tentang yayasan",
       "slide": "Slide {n}",
@@ -768,7 +784,7 @@
     "highlights": {
       "badge": "Sekilas",
       "title": "Pembelajaran yang melampaui ruang kelas",
-      "lead": "Nilai pesantren tradisional, pendidikan formal, dan keterampilan praktis dikembangkan bersama.",
+      "lead": "Nilai pesantren, pendidikan formal, dan keterampilan praktis dikembangkan bersama.",
       "items": {
         "management": {
           "title": "Manajemen Berbasis Sekolah",

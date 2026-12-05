@@ -10,7 +10,6 @@ import { sectionByKey, SITE_SECTIONS } from '../sections'
 import RichTextField from '../components/RichTextField.vue'
 import {
   MAPS_EMBED_URL,
-  PPDB_URL,
   contact as defaultContact,
 } from '@/features/landing/content'
 import { useSiteContentStore } from '../store'
@@ -51,10 +50,8 @@ const sections: SectionDef[] = [
   {
     key: 'ppdb',
     fields: [
-      literal('ppdb.url', 'siteContent.admin.fields.url', PPDB_URL),
       text('ppdb.title', 'siteContent.admin.fields.title', 'landing.ppdb.title'),
       text('ppdb.lead', 'siteContent.admin.fields.lead', 'landing.ppdb.lead', 'editor'),
-      text('ppdb.period', 'siteContent.admin.fields.period', 'landing.ppdb.period', 'literal'),
       text('ppdb.hours', 'siteContent.admin.fields.hours', 'landing.hero.hours', 'literal'),
       text('ppdb.location', 'siteContent.admin.fields.location', 'landing.hero.location', 'literal'),
     ],

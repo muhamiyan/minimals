@@ -15,6 +15,8 @@ class ProgramSummaryOut(PresenterBase):
     level: str
     excerpt: str = PresenterBase.field("", alias="excerpt")
     cover_image: str | None = PresenterBase.field(None, alias="coverImage")
+    registration_url: str | None = PresenterBase.field(None, alias="registrationUrl")
+    registration_hours: str | None = PresenterBase.field(None, alias="registrationHours")
     status: str
     order: int = PresenterBase.field(0, alias="order")
     published_on: str | None = PresenterBase.field(None, alias="publishedOn")

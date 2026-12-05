@@ -26,6 +26,8 @@ class Program(db.Model):
         String(20), nullable=False, default="draft", index=True
     )
     cover_image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    registration_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    registration_hours: Mapped[str | None] = mapped_column(String(500), nullable=True)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     author_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

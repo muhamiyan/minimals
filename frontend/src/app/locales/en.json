@@ -106,7 +106,7 @@
     },
     "Landing": {
       "title": "Home",
-      "description": "Yayasan Islam Selaparang — a traditional pesantren in Kediri, West Lombok, integrating Islamic learning with formal education."
+      "description": "Yayasan Islam Selaparang — a pesantren in Kediri, West Lombok, integrating Islamic learning with formal education."
     },
     "BlogList": {
       "title": "Articles",
@@ -152,8 +152,8 @@
       "title": "Facilities",
       "description": "Library and dormitories at Pondok Pesantren Selaparang."
     },
-    "Ppdb": {
-      "title": "Online admission",
+    "Admission": {
+      "title": "Online Registration",
       "description": "Admission period, registration link, and institutions at Yayasan Islam Selaparang."
     },
     "Contact": {
@@ -574,15 +574,15 @@
     "openMap": "Open in Google Maps"
   },
   "ppdbPage": {
-    "title": "Online admission",
+    "title": "Online Registration",
     "lead": "Registration for new students at Yayasan Islam Selaparang Kediri is open.",
-    "formTitle": "Register through the online form",
     "formLead": "Choose the institution and programme you need, then complete the registration form. The link opens in a new tab.",
-    "programsTitle": "Institutions accepting students"
+    "programsTitle": "Institutions accepting students",
+    "empty": "No institutions are accepting registrations at the moment."
   },
   "profile": {
     "title": "Profile",
-    "lead": "Pondok Pesantren Selaparang (Perguruan NW) — a traditional pesantren in Kediri, West Lombok.",
+    "lead": "Yayasan Pendidikan Islam Selaparang in Kediri, West Lombok.",
     "about": "Pondok Pesantren Selaparang integrates traditional Islamic learning into everyday life. The foundation continues to develop integrated education that follows the formal curriculum while staying rooted in the values of the pesantren.",
     "locationTitle": "Location"
   },
@@ -623,6 +623,11 @@
         "order": "Order",
         "actions": "Actions"
       },
+      "tab": {
+        "info": "Info",
+        "admisi": "Admission",
+        "aria": "Program section"
+      },
       "form": {
         "title": "Title",
         "titlePlaceholder": "Program title",
@@ -638,6 +643,12 @@
         "uploadCover": "Upload cover",
         "uploading": "Uploading {n}%",
         "remove": "Remove",
+        "registrationUrl": "Registration link",
+        "registrationUrlPlaceholder": "https://forms.gle/…",
+        "registrationUrlHint": "Leave empty if this program does not open registration.",
+        "registrationHours": "Registration hours",
+        "registrationHoursPlaceholder": "08.00–18.00 WITA · Mon–Sat",
+        "registrationHoursHint": "Leave empty if the general hours apply.",
         "body": "Body",
         "bodyPlaceholder": "Write about the program…"
       },
@@ -735,7 +746,7 @@
       "home": "Home",
       "profile": "Profile",
       "information": "Information",
-      "ppdb": "Online admission",
+      "ppdb": "Online Registration",
       "structure": "Organization",
       "facilities": "Facilities",
       "programs": "Programs",
@@ -749,15 +760,20 @@
       "scholarships": "Scholarships"
     },
     "hero": {
-      "title": "A traditional pesantren,",
+      "title": "Yayasan Pendidikan Islam",
       "accent": "grounded in knowledge and character",
-      "lead": "Pondok Pesantren Selaparang (Perguruan NW) weaves Islamic learning into daily life — from MI and MTs to MA, Ma'had, and STIS Syariah in Kediri, West Lombok.",
+      "lead": "Islamic education that weaves into daily life — programs from MI and MTs to MA, Ma'had, and STIS Syariah in Kediri, West Lombok.",
       "periodLabel": "Admission period",
       "period": "1 April – 10 July 2026",
       "hoursLabel": "Office hours",
       "hours": "08.00–18.00 WITA · Mon–Sat",
       "locationLabel": "Registration desk",
       "location": "Ponpes Selaparang, Kediri, West Lombok",
+      "highlights": {
+        "curriculum": "Formal curriculum",
+        "values": "Pesantren values",
+        "levels": "7+ levels"
+      },
       "ctaPpdb": "Register now",
       "ctaProfile": "About the foundation",
       "slide": "Slide {n}",

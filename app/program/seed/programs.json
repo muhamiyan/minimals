@@ -5,7 +5,9 @@
     "level": "Perguruan Tinggi",
     "body": "<p>Sekolah Tinggi Ilmu Syariah Syaikh Abdul Hafidz (STIS SYAH) Kediri adalah perguruan tinggi yang berfokus di bidang ilmu Sekolah Tinggi Ilmu Syariah (STIS) adalah institusi pendidikan tinggi yang fokus pada studi hukum Islam dan syariah. Lembaga ini menawarkan program sarjana yang mencakup berbagai aspek hukum Islam, termasuk fikih, ushul fikih, dan hukum keluarga. STIS bertujuan untuk menghasilkan lulusan yang memiliki pengetahuan mendalam tentang syariah, mampu menerapkannya dalam konteks modern, dan siap berkontribusi dalam pengembangan masyarakat sesuai dengan prinsip-prinsip Islam..</p>",
     "cover": "1790335232.1790047458_IMG_20260922_111822.jpg",
-    "order": 1
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 1,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "MA'HAD ZAINUL HAFIDZ",
@@ -13,7 +15,9 @@
     "level": "Ma'had",
     "body": "<p>LEMBAGA PENDIDIKAN SETARA PERGURUAN TINGGI YANG MENGKAJI AL-QUR'AN, HADITS SERTA KITAB-KITAB PARA SALAFUS SHOLIH.</p>",
     "cover": "1790334558.Abah Darwan.png",
-    "order": 2
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 2,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "SMA NW SELAPARANG KEDIRI",
@@ -21,7 +25,9 @@
     "level": "SMA",
     "body": "<p>LEMBAGA PENDIDIKAN TINGKAT SLTA YANG ISLAMI.</p>",
     "cover": "1790334787.Madun.png",
-    "order": 3
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 3,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "MA NW SELAPARANG",
@@ -29,7 +35,9 @@
     "level": "MA",
     "body": "<p>LEMBAGA PENDIDIKAN TINGKAT MADRASAH ALIYAH.</p>",
     "cover": "1790334574.Rusli.png",
-    "order": 4
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 4,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "MTS NW SELAPARANG PUTRI",
@@ -37,7 +45,9 @@
     "level": "MTs",
     "body": "<p>LEMBAGA PENDIDIKAN SEKOLAH LANJUTAN TINGKAT PERTAMA KHUSUS UNTUK PUTRI.</p>",
     "cover": "1790334952.hj. ela.png",
-    "order": 5
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 5,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "MI NW SELAPARANG",
@@ -45,7 +55,9 @@
     "level": "MI",
     "body": "<p>LEMBAGAN PENDIDIKAN SEKOLAH DASAR YANG MEMILIKI VISI MISI UNTUK MENJADIKAN SISWA YANG ISLAMI.</p>",
     "cover": "1790334971.mansur.png",
-    "order": 6
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 6,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   },
   {
     "title": "MTS ISLAM SELAPARANG PUTRA",
@@ -53,6 +65,8 @@
     "level": "MTs",
     "body": "<p>MTs. Islam Selaparang Putra Kediri adalah lembaga pendidikan yang memiliki visi dan misi mewujudkan santri yang beriman, berilmu, terampil, berkualitas dan berjiwa islami..</p>",
     "cover": "1790334832.Ust Hapiz.png",
-    "order": 7
+    "registrationUrl": "https://forms.gle/b979B8YdGVm1Me2t7",
+    "order": 7,
+    "registrationHours": "08.00-18.00 WITA - Senin-Sabtu"
   }
 ]

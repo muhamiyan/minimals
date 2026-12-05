@@ -8,7 +8,16 @@ import { contact, MAPS_EMBED_URL, MAPS_LINK_URL } from '../content'
 
 const { t } = useI18n()
 
-const cards = computed(() => {
+type ContactCard = {
+  icon?: string
+  iconHtml?: string
+  label: string
+  value: string
+  href: string
+  external: boolean
+}
+
+const cards = computed<ContactCard[]>(() => {
   const email = contentValue('contact.email', contact.email)
   return [
     {
@@ -33,7 +42,8 @@ const cards = computed(() => {
       external: true,
     },
     {
-      icon: 'lucide-facebook',
+      iconHtml:
+        '<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
       label: 'landing.contact.facebookLabel',
       value: contentValue('contact.facebookDisplay', 'manw.selaparangkediri'),
       href: contentValue('contact.facebookUrl', contact.facebook),
@@ -59,7 +69,8 @@ const cards = computed(() => {
           class="rounded-6 border border-t-2 border-outline-gray-1 border-t-outline-green-4 bg-surface-green-1 p-5"
         >
           <div class="w-fit rounded-4 bg-surface-elevation-2 p-2 text-ink-green-7">
-            <span :class="item.icon" class="size-5" aria-hidden="true" />
+            <span v-if="item.icon" :class="item.icon" class="size-5" aria-hidden="true" />
+            <span v-else-if="item.iconHtml" v-html="item.iconHtml" />
           </div>
           <p class="mt-3 text-2xs-medium uppercase tracking-wide text-ink-gray-5">
             {{ t(item.label) }}

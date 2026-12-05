@@ -84,6 +84,34 @@ def test_update_and_delete(admin):
     assert deleted.data == b""
 
 
+def test_registration_url_lifecycle(admin):
+    created = create_program(
+        admin, slug="reg-url", registrationUrl="https://forms.gle/abc"
+    )
+    assert created.status_code == 201
+    assert created.get_json()["registrationUrl"] == "https://forms.gle/abc"
+
+    updated = admin.patch(
+        "/api/v1/program/programs/reg-url",
+        json={"registrationUrl": "https://forms.gle/xyz"},
+    )
+    assert updated.status_code == 200
+    assert updated.get_json()["registrationUrl"] == "https://forms.gle/xyz"
+
+    cleared = admin.patch(
+        "/api/v1/program/programs/reg-url", json={"registrationUrl": ""}
+    )
+    assert cleared.status_code == 200
+    assert "registrationUrl" not in cleared.get_json()
+
+
+def test_registration_url_rejects_non_http_scheme(admin):
+    response = create_program(
+        admin, slug="bad-scheme", registrationUrl="javascript:alert(1)"
+    )
+    assert response.status_code == 400
+
+
 def test_program_in_sitemap_and_seo(app, client, admin):
     with app.app_context():
         save_brand(

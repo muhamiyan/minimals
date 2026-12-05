@@ -26,7 +26,7 @@ const homeLinks = [{ key: 'landing.nav.home', name: 'Landing' }]
 
 const infoLinks = [
   { key: 'landing.nav.profile', name: 'Profile' },
-  { key: 'landing.nav.ppdb', name: 'Ppdb' },
+  { key: 'landing.nav.ppdb', name: 'Admission' },
   { key: 'landing.nav.structure', name: 'Structure' },
   { key: 'landing.nav.facilities', name: 'Facilities' },
   { key: 'landing.nav.programs', name: 'ProgramList' },

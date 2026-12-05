@@ -5,7 +5,6 @@ import { Button } from 'frappe-ui'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { PPDB_URL } from '@/features/landing/content'
 import LandingFooter from '@/features/landing/components/LandingFooter.vue'
 import LandingNav from '@/features/landing/components/LandingNav.vue'
 import { useProgramStore } from '@/features/program/store'
@@ -14,6 +13,10 @@ const { t } = useI18n()
 const programs = useProgramStore()
 
 const gateReady = computed(() => programs.checked)
+
+const registrationPrograms = computed(() =>
+  programs.programs.filter((item) => Boolean(item.registrationUrl)),
+)
 
 onMounted(async () => {
   if (!programs.checked) await programs.fetchList()
@@ -30,65 +33,81 @@ onMounted(async () => {
         <p class="mt-3 text-p-base text-ink-gray-6"><span v-html="contentHtml('ppdb.lead', t('ppdbPage.lead'))" /></p>
       </header>
 
-      <div class="grid gap-4 sm:grid-cols-3">
-        <div class="rounded-6 border border-outline-green-2 bg-surface-base p-5">
-          <span class="lucide-calendar-days size-5 text-ink-green-6" aria-hidden="true" />
-          <p class="mt-3 text-2xs-medium uppercase tracking-wide text-ink-gray-5">
-            {{ t('landing.hero.periodLabel') }}
-          </p>
-          <p class="mt-1 text-base-semibold text-ink-gray-8">
-            {{ contentValue('ppdb.period', t('landing.ppdb.period')) }}
-          </p>
-        </div>
-        <div class="rounded-6 border border-outline-green-2 bg-surface-base p-5">
-          <span class="lucide-clock size-5 text-ink-green-6" aria-hidden="true" />
-          <p class="mt-3 text-2xs-medium uppercase tracking-wide text-ink-gray-5">
-            {{ t('landing.hero.hoursLabel') }}
-          </p>
-          <p class="mt-1 text-base-semibold text-ink-gray-8">
-            {{ contentValue('ppdb.hours', t('landing.hero.hours')) }}
-          </p>
-        </div>
-        <div class="rounded-6 border border-outline-green-2 bg-surface-base p-5">
-          <span class="lucide-map-pin size-5 text-ink-green-6" aria-hidden="true" />
-          <p class="mt-3 text-2xs-medium uppercase tracking-wide text-ink-gray-5">
-            {{ t('landing.hero.locationLabel') }}
-          </p>
-          <p class="mt-1 text-base-semibold text-ink-gray-8">
-            {{ contentValue('ppdb.location', t('landing.hero.location')) }}
-          </p>
-        </div>
-      </div>
-
-      <section class="mt-10 rounded-8 border border-outline-green-2 bg-surface-base p-8 text-center">
-        <span class="lucide-file-check-2 mx-auto size-8 text-ink-green-6" aria-hidden="true" />
-        <h2 class="mt-5 text-2xl-semibold text-ink-gray-9">{{ t('ppdbPage.formTitle') }}</h2>
-        <p class="mx-auto mt-3 max-w-xl text-p-sm text-ink-gray-6">
-          {{ t('ppdbPage.formLead') }}
+      <div class="mt-6 flex items-center gap-3 rounded-6 border border-outline-green-2 bg-surface-green-1 px-5 py-3">
+        <span class="lucide-map-pin size-5 shrink-0 text-ink-green-6" aria-hidden="true" />
+        <p class="text-p-sm text-ink-gray-6">
+          <span class="font-medium text-ink-gray-8">{{ t('landing.hero.locationLabel') }}</span>
+          · {{ contentValue('ppdb.location', t('landing.hero.location')) }}
         </p>
-        <Button
-          class="mt-6"
-          :label="t('landing.ppdb.register')"
-          :href="contentValue('ppdb.url', PPDB_URL)"
-          variant="solid"
-          theme="green"
-          size="lg"
-          icon-right="lucide-arrow-up-right"
-        />
-      </section>
+      </div>
 
       <section class="mt-10">
         <h2 class="text-xl-semibold text-ink-gray-9">{{ t('ppdbPage.programsTitle') }}</h2>
-        <ul class="mt-4 space-y-2">
-          <li
-            v-for="item in programs.programs"
+        <p class="mt-2 max-w-xl text-p-sm text-ink-gray-6">{{ t('ppdbPage.formLead') }}</p>
+
+        <div
+          v-if="registrationPrograms.length === 1"
+          class="mt-6 flex justify-center"
+        >
+          <div class="w-full max-w-xl rounded-8 border border-outline-green-2 bg-surface-base p-8 text-center">
+            <span class="lucide-file-check-2 mx-auto size-8 text-ink-green-6" aria-hidden="true" />
+            <h3 class="mt-4 text-lg-semibold text-ink-gray-9">{{ registrationPrograms[0].title }}</h3>
+            <p v-if="registrationPrograms[0].level" class="mt-1 text-p-sm text-ink-gray-5">
+              {{ registrationPrograms[0].level }}
+            </p>
+            <p
+              v-if="registrationPrograms[0].registrationHours"
+              class="mt-3 inline-flex items-center gap-1.5 text-p-sm text-ink-gray-6"
+            >
+              <span class="lucide-clock size-4 text-ink-green-6" aria-hidden="true" />
+              {{ registrationPrograms[0].registrationHours }}
+            </p>
+            <Button
+              class="mt-6"
+              :label="t('landing.ppdb.register')"
+              :href="registrationPrograms[0].registrationUrl"
+              variant="solid"
+              theme="green"
+              size="lg"
+              icon-right="lucide-arrow-up-right"
+            />
+          </div>
+        </div>
+
+        <div v-else-if="registrationPrograms.length > 1" class="mt-6 grid gap-4 sm:grid-cols-2">
+          <div
+            v-for="item in registrationPrograms"
             :key="item.id"
-            class="flex items-center gap-3 rounded-6 border border-outline-green-2 bg-surface-base px-4 py-3"
+            class="flex flex-col rounded-8 border border-outline-green-2 bg-surface-base p-6"
           >
-            <span class="lucide-check size-4 shrink-0 text-ink-green-7" aria-hidden="true" />
-            <span class="text-p-sm text-ink-gray-8">{{ item.title }}</span>
-          </li>
-        </ul>
+            <span class="lucide-file-check-2 size-6 text-ink-green-6" aria-hidden="true" />
+            <h3 class="mt-3 text-lg-semibold text-ink-gray-9">{{ item.title }}</h3>
+            <p v-if="item.level" class="mt-1 text-p-sm text-ink-gray-5">{{ item.level }}</p>
+            <p
+              v-if="item.registrationHours"
+              class="mt-3 inline-flex items-center gap-1.5 text-p-sm text-ink-gray-6"
+            >
+              <span class="lucide-clock size-4 text-ink-green-6" aria-hidden="true" />
+              {{ item.registrationHours }}
+            </p>
+            <Button
+              class="mt-5 self-start"
+              :label="t('landing.ppdb.register')"
+              :href="item.registrationUrl"
+              variant="solid"
+              theme="green"
+              icon-right="lucide-arrow-up-right"
+            />
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="mt-6 flex flex-col items-center rounded-8 border border-outline-green-2 bg-surface-base p-8 text-center"
+        >
+          <span class="lucide-calendar-x size-8 text-ink-gray-4" aria-hidden="true" />
+          <p class="mt-3 text-p-sm text-ink-gray-6">{{ t('ppdbPage.empty') }}</p>
+        </div>
       </section>
     </main>
     <LandingFooter class="mt-auto" />

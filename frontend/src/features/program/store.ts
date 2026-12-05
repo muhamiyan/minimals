@@ -11,6 +11,8 @@ export interface ProgramSummary {
   level: string
   excerpt: string
   coverImage?: string
+  registrationUrl?: string
+  registrationHours?: string
   status: string
   order: number
   publishedOn?: string
@@ -41,6 +43,8 @@ export interface ProgramInput {
   body: string
   status: string
   coverImage?: string
+  registrationUrl?: string
+  registrationHours?: string
   order?: number
 }
 
