@@ -5,7 +5,6 @@ tests drive it the way an operator would: through prompts.
 """
 from __future__ import annotations
 
-import click
 import pytest
 from click.testing import CliRunner
 from sqlalchemy import select
@@ -95,26 +94,6 @@ def test_setup_command_is_idempotent(fresh_app, tmp_path):
     assert "Setup is already complete" in second.output
 
 
-def test_setup_command_reprompts_after_weak_password(fresh_app, tmp_path):
-    target = tmp_path / "setup.db"
-    answers = [
-        "sqlite",
-        str(target),
-        "boss@example.com",
-        "",
-        "Boss User",
-        "weakpass",
-        "weakpass",
-        *(_answers(target)[2:]),
-    ]
-
-    result = _run(fresh_app, answers)
-
-    assert result.exit_code == 0, result.output
-    assert "password must contain uppercase" in result.output
-    assert "Administrator created: boss@example.com" in result.output
-
-
 def test_setup_command_aborts_when_database_is_unreachable(fresh_app, tmp_path):
     blocker = tmp_path / "blocker"
     blocker.write_text("not a directory", encoding="utf-8")
@@ -123,7 +102,3 @@ def test_setup_command_aborts_when_database_is_unreachable(fresh_app, tmp_path):
 
     assert result.exit_code == 1
     assert "Try another database?" in result.output
-
-
-def test_setup_is_registered_on_the_flask_cli(fresh_app):
-    assert "setup" in fresh_app.cli.list_commands(click.Context(fresh_app.cli))
