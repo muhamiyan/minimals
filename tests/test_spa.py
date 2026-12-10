@@ -99,3 +99,12 @@ def test_default_csp_does_not_allow_inline_scripts():
         part for part in DEFAULT_CSP.split(";") if part.strip().startswith("script-src")
     )
     assert "unsafe-inline" not in script_src
+
+
+def test_default_csp_allows_blob_images_for_logo_cropper():
+    from framework.extensions.talisman import DEFAULT_CSP
+
+    img_src = next(
+        part for part in DEFAULT_CSP.split(";") if part.strip().startswith("img-src")
+    )
+    assert "blob:" in img_src
