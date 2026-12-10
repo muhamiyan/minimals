@@ -83,6 +83,7 @@
         "hint": "Geser untuk mengatur posisi, lalu perbesar bila perlu.",
         "zoom": "Perbesaran",
         "apply": "Gunakan gambar",
+        "uploadOriginal": "Unggah tanpa memotong",
         "cancel": "Batal",
         "loadFailed": "Gambar tidak bisa dimuat. Coba file lain.",
         "stage": "Pratinjau potongan logo"
@@ -286,6 +287,7 @@
     "invalid_db_path": "Lokasi basis data tidak valid",
     "invalid_db_port": "Port basis data tidak valid",
     "invalid_email": "Email tidak valid",
+    "invalid_image": "Berkas bukan gambar yang valid",
     "invalid_operation": "Operasi tidak valid",
     "invalid_username": "Nama pengguna tidak valid",
     "malformed": "Format salah",

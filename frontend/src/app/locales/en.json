@@ -83,6 +83,7 @@
         "hint": "Drag to reposition, then zoom in if needed.",
         "zoom": "Zoom",
         "apply": "Use image",
+        "uploadOriginal": "Upload without cropping",
         "cancel": "Cancel",
         "loadFailed": "Couldn't load this image. Try another file.",
         "stage": "Logo crop preview"
@@ -286,6 +287,7 @@
     "invalid_db_path": "Invalid db path",
     "invalid_db_port": "Invalid db port",
     "invalid_email": "Invalid email",
+    "invalid_image": "The file is not a valid image",
     "invalid_operation": "Invalid operation",
     "invalid_username": "Invalid username",
     "malformed": "Malformed",

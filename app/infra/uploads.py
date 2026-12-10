@@ -45,6 +45,17 @@ def upload_name_from_url(url: str) -> str | None:
     return name if _valid_name(name) else None
 
 
+def _is_supported_image(data: bytes) -> bool:
+    """True when the bytes carry a PNG/JPEG/GIF/WebP signature."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return True
+    if data[:3] == b"\xff\xd8\xff":
+        return True
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return True
+    return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+
+
 @bp.post("")
 @login_required
 def upload_image():
@@ -67,6 +78,8 @@ def upload_image():
     data = upload.read()
     if len(data) > MAX_IMAGE_BYTES:
         raise ValidationFailed("file_too_large")
+    if not _is_supported_image(data):
+        raise ValidationFailed("invalid_image")
 
     folder = Path(current_app.config["UPLOAD_FOLDER"])
     os.makedirs(folder, exist_ok=True)

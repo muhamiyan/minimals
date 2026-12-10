@@ -34,7 +34,10 @@ const exporting = ref(false)
 
 const sliderValue = computed(() => [zoom.value])
 const canApply = computed(
-  () => status.value === 'ready' && !props.busy && !exporting.value,
+  () =>
+    (status.value === 'ready' || status.value === 'loadFailed') &&
+    !props.busy &&
+    !exporting.value,
 )
 
 const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -200,9 +203,13 @@ function endDrag(event: PointerEvent) {
 
 async function apply() {
   if (!canApply.value) return
+  measure()
   const src = source.value
   const win = currentWindow()
-  if (!src || !win.sw) return
+  if (!src || !win.sw) {
+    emit('apply', props.file)
+    return
+  }
 
   exporting.value = true
   try {
@@ -316,7 +323,11 @@ onBeforeUnmount(() => {
         variant="solid"
         theme="gray"
         icon-left="lucide-check"
-        :label="t('settings.brand.crop.apply')"
+        :label="
+          status === 'loadFailed'
+            ? t('settings.brand.crop.uploadOriginal')
+            : t('settings.brand.crop.apply')
+        "
         :loading="busy || exporting"
         :disabled="!canApply"
         @click="apply"
