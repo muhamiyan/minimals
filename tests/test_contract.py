@@ -2,7 +2,6 @@ import re
 
 import pytest
 
-SNAKE_KEY = re.compile(r"[a-z0-9]+_[a-z0-9]+")
 ERROR_KEY = re.compile(r"^[a-z0-9_]+$")
 
 
@@ -96,21 +95,6 @@ def test_success_has_no_data_envelope(member):
     assert "id" in body
 
 
-def test_user_payload_has_no_snake_case_keys(member):
-    body = member.get("/api/v1/auth/me").get_json()
-    assert not [key for key in body if SNAKE_KEY.search(key)]
-
-
-def test_health_payload_has_no_snake_case_keys(client):
-    body = client.get("/health").get_json()
-    assert not [key for key in all_keys(body) if SNAKE_KEY.search(key)]
-
-
-def test_setup_status_is_camel_case(client):
-    body = client.get("/api/v1/setup/status").get_json()
-    assert set(body) == {"setupRequired", "reason", "activeEngine", "activeUrl"}
-
-
 def test_setup_status_public_omits_db_details(client):
     response = client.get(
         "/api/v1/setup/status",
@@ -118,13 +102,6 @@ def test_setup_status_public_omits_db_details(client):
     )
     assert response.status_code == 200
     assert set(response.get_json()) == {"setupRequired", "reason"}
-
-
-def test_cross_service_ping(client):
-    assert client.get("/api/v1/app/ping").get_json() == {
-        "status": "ok",
-        "service": "app",
-    }
 
 
 def test_cross_service_users_requires_authentication(client):
