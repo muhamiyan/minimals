@@ -28,6 +28,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.3.3",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.6.0",
 ]
 
@@ -53,5 +54,5 @@ ignore = ["RUF012"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -n auto"
 pythonpath = ["."]

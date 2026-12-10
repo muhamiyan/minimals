@@ -20,6 +20,7 @@ os.environ["INTERNAL_API_TOKEN"] = "internal-test-token"
 os.environ["TALISMAN_ENABLED"] = "false"
 os.environ["FORCE_HTTPS"] = "false"
 os.environ["LOG_FILE"] = str(_TMP / "test.log")
+os.environ["UPLOAD_FOLDER"] = str(_TMP / "uploads")
 
 REGISTER_PAYLOAD = {
     "email": "alice@example.com",
@@ -48,20 +49,31 @@ def _isolate_env_file(tmp_path, monkeypatch):
     monkeypatch.setattr(db_bootstrap, "env_file_path", lambda: tmp_path / ".env")
 
 
-@pytest.fixture()
-def app():
+def _seed_baseline():
     from app.auth.models import Role
+    from framework.extensions import db
+
+    if db.session.scalar(db.select(Role).where(Role.name == "Member")) is None:
+        db.session.add(Role(name="Member"))
+        db.session.commit()
+
+
+_CONFIG_SNAPSHOT = {}
+
+
+@pytest.fixture(scope="session")
+def _session_app():
     from app.create_app import create_app
     from framework.extensions import db
 
     application = create_app()
     application.config["TESTING"] = True
+    _CONFIG_SNAPSHOT.clear()
+    _CONFIG_SNAPSHOT.update(application.config)
 
     with application.app_context():
         db.create_all()
-        if db.session.scalar(db.select(Role).where(Role.name == "Member")) is None:
-            db.session.add(Role(name="Member"))
-            db.session.commit()
+        _seed_baseline()
 
     yield application
 
@@ -69,6 +81,31 @@ def app():
         db.session.remove()
         db.drop_all()
         db.engine.dispose()
+
+
+@pytest.fixture()
+def app(_session_app):
+    from framework.extensions import db
+
+    _session_app.config.clear()
+    _session_app.config.update(_CONFIG_SNAPSHOT)
+
+    with _session_app.app_context():
+        db.session.remove()
+        from sqlalchemy import inspect
+
+        existing = set(inspect(db.engine).get_table_names())
+        if any(table.name not in existing for table in db.metadata.sorted_tables):
+            db.create_all()
+        for table in reversed(db.metadata.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+        _seed_baseline()
+
+    yield _session_app
+
+    with _session_app.app_context():
+        db.session.remove()
 
 
 @pytest.fixture()
