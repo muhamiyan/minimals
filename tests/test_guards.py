@@ -38,8 +38,27 @@ def _create_org(client, name="Probe Co", slug="probe-co"):
 
 @pytest.fixture()
 def probe(app):
-    """Register the guard-probe blueprint before any request is made."""
-    return _probe(app)
+    """Throwaway app with the guard-probe blueprint registered pre-request.
+
+    The shared ``app`` fixture is session-scoped under xdist, so in a worker
+    it may already have handled requests and Flask refuses
+    ``register_blueprint`` on it. Depend on ``app`` only for the per-test DB
+    reset, then build a fresh app against the same test database (the
+    ``fresh_app`` pattern in test_cli.py). Authenticated clients for probe
+    routes must be built from ``probe.application``.
+    """
+    from app.create_app import create_app
+    from framework.extensions import db
+
+    application = create_app()
+    application.config["TESTING"] = True
+    client = _probe(application)
+
+    yield client
+
+    with application.app_context():
+        db.session.remove()
+        db.engine.dispose()
 
 
 def _login(app, username, role=None):
@@ -63,22 +82,22 @@ def _login(app, username, role=None):
 
 
 class TestRequireOrgAccess:
-    def test_unauthenticated_401(self, app, probe):
+    def test_unauthenticated_401(self, probe):
         assert probe.get("/_probe/org/any").status_code == 401
 
-    def test_non_member_403_and_superadmin_200(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_non_member_403_and_superadmin_200(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
 
-        stranger = _login(app, "stranger")
+        stranger = _login(probe.application, "stranger")
         assert stranger.get(f"/_probe/org/{org_id}").status_code == 403
 
         assert sa.get(f"/_probe/org/{org_id}").status_code == 200
 
-    def test_member_200_and_current_org_set(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_member_200_and_current_org_set(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
-        member = _login(app, "member")
+        member = _login(probe.application, "member")
         user_id = member.get("/api/v1/auth/me").get_json()["id"]
         sa.post(
             f"/api/v1/tenancy/organizations/{org_id}/members",
@@ -88,16 +107,16 @@ class TestRequireOrgAccess:
         body = member.get(f"/_probe/org/{org_id}").get_json()
         assert body["orgId"] == org_id
 
-    def test_unknown_org_404_for_member(self, app, probe):
-        member = _login(app, "member")
+    def test_unknown_org_404_for_member(self, probe):
+        member = _login(probe.application, "member")
         assert member.get("/_probe/org/no-such").status_code == 404
 
 
 class TestRequireFeature:
-    def test_tier_grant_allows(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_tier_grant_allows(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
-        member = _login(app, "member")
+        member = _login(probe.application, "member")
         user_id = member.get("/api/v1/auth/me").get_json()["id"]
         sa.post(
             f"/api/v1/tenancy/organizations/{org_id}/members",
@@ -114,10 +133,10 @@ class TestRequireFeature:
         response = member.get(f"/_probe/feature/{org_id}/priority_support")
         assert response.status_code == 200
 
-    def test_tier_denies(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_tier_denies(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
-        member = _login(app, "member")
+        member = _login(probe.application, "member")
         user_id = member.get("/api/v1/auth/me").get_json()["id"]
         sa.post(
             f"/api/v1/tenancy/organizations/{org_id}/members",
@@ -128,8 +147,8 @@ class TestRequireFeature:
         assert response.status_code == 403
         assert response.get_json() == {"message": "feature_not_enabled"}
 
-    def test_expired_subscription_denies_even_superadmin(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_expired_subscription_denies_even_superadmin(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
         sa.put(
             f"/api/v1/tenancy/organizations/{org_id}/subscription",
@@ -144,8 +163,8 @@ class TestRequireFeature:
         assert response.status_code == 403
         assert response.get_json() == {"message": "feature_not_enabled"}
 
-    def test_inactive_org_denies(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_inactive_org_denies(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
         sa.put(
             f"/api/v1/tenancy/organizations/{org_id}/subscription",
@@ -161,8 +180,8 @@ class TestRequireFeature:
         response = sa.get(f"/_probe/feature/{org_id}/priority_support")
         assert response.status_code == 403
 
-    def test_membership_still_required_before_feature(self, app, probe):
-        sa = _login(app, "root", role="superadmin")
+    def test_membership_still_required_before_feature(self, probe):
+        sa = _login(probe.application, "root", role="superadmin")
         org_id = _create_org(sa)
         sa.put(
             f"/api/v1/tenancy/organizations/{org_id}/subscription",
@@ -171,12 +190,12 @@ class TestRequireFeature:
                 "expiresOn": "2099-01-01",
             },
         )
-        stranger = _login(app, "stranger")
+        stranger = _login(probe.application, "stranger")
 
         response = stranger.get(f"/_probe/feature/{org_id}/priority_support")
         assert response.status_code == 403
         assert response.get_json() == {"message": "forbidden"}
 
-    def test_probe_needs_login(self, app, probe):
+    def test_probe_needs_login(self, probe):
         assert probe.get("/_probe/feature/any/flag").status_code == 401
 

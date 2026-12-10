@@ -62,6 +62,13 @@ def _seed_baseline():
         db.session.add(Role(name="Member"))
         db.session.commit()
 
+    # Tenancy-goakal: per-test reset empties the plan catalog, and org /
+    # subscription / billing suites resolve plans via default_plan_id().
+    # ensure_default_plans() is idempotent-when-empty, so re-seed here.
+    from app.plans.services import ensure_default_plans
+
+    ensure_default_plans()
+
 
 _CONFIG_SNAPSHOT = {}
 
@@ -79,10 +86,6 @@ def _session_app():
     with application.app_context():
         db.create_all()
         _seed_baseline()
-
-        from app.plans.services import ensure_default_plans
-
-        ensure_default_plans()
 
     yield application
 
