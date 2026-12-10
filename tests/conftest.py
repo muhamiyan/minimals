@@ -20,6 +20,7 @@ os.environ["INTERNAL_API_TOKEN"] = "internal-test-token"
 os.environ["TALISMAN_ENABLED"] = "false"
 os.environ["FORCE_HTTPS"] = "false"
 os.environ["LOG_FILE"] = str(_TMP / "test.log")
+os.environ["UPLOAD_FOLDER"] = str(_TMP / "uploads")
 
 REGISTER_PAYLOAD = {
     "email": "alice@example.com",
@@ -57,15 +58,35 @@ def _isolate_env_file(tmp_path, monkeypatch):
     monkeypatch.setattr(db_bootstrap, "env_file_path", lambda: tmp_path / ".env")
 
 
+_MASTER_LISTS = None
+
+
+def _master_lists():
+    """Literal city/school lists from the seed migrations, parsed once."""
+    global _MASTER_LISTS
+    if _MASTER_LISTS is None:
+        import importlib.util
+
+        versions = Path(__file__).resolve().parent.parent / "app" / "migrations" / "versions"
+
+        def _load(filename: str, module_name: str):
+            spec = importlib.util.spec_from_file_location(module_name, versions / filename)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+
+        master = _load("20261114_8_master_schools_cities.py", "master_seed")
+        school_city = _load("20261114_9_school_city_id.py", "school_city_seed")
+        _MASTER_LISTS = (list(master.CITIES), list(master.SCHOOLS), dict(school_city.SCHOOL_CITY))
+    return _MASTER_LISTS
+
+
 def _seed_master() -> None:
     """Seed the school/city master once per test database.
 
-    Reads the literal lists from the migration module so the test database
+    Reads the literal lists from the migration modules so the test database
     mirrors production seeds. Runs only when the tables are empty.
     """
-    import importlib.util
-    from pathlib import Path
-
     from sqlalchemy import text as sa_text
 
     from framework.extensions import db
@@ -74,17 +95,7 @@ def _seed_master() -> None:
     if db.session.execute(sa_text("SELECT COUNT(*) FROM schools")).scalar():
         return
 
-    repo_root = Path(__file__).resolve().parent.parent
-    versions = repo_root / "app" / "migrations" / "versions"
-
-    def _load(filename: str, module_name: str):
-        spec = importlib.util.spec_from_file_location(module_name, versions / filename)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
-
-    master = _load("20261114_8_master_schools_cities.py", "master_seed")
-    school_city = _load("20261114_9_school_city_id.py", "school_city_seed")
+    cities, schools, school_city = _master_lists()
 
     pinned_schools = {TEST_SCHOOL_NAME: TEST_SCHOOL_ID, TEST_SCHOOL_SD_NAME: TEST_SCHOOL_SD_ID}
     pinned_cities = {TEST_CITY_NAME: TEST_CITY_ID, TEST_CITY_SOKONG_NAME: TEST_CITY_SOKONG_ID}
@@ -92,35 +103,46 @@ def _seed_master() -> None:
     from app.school.models import City, School
 
     city_ids: dict[str, str] = {}
-    for name in master.CITIES:
+    for name in cities:
         city_id = pinned_cities.get(name) or uuid7()
         city_ids[name] = city_id
         db.session.add(City(name=name, id=city_id))
-    for name in master.SCHOOLS:
-        city_name = school_city.SCHOOL_CITY[name]
+    for name in schools:
+        city_name = school_city[name]
         db.session.add(
             School(name=name, id=pinned_schools.get(name) or uuid7(), city_id=city_ids[city_name])
         )
     db.session.commit()
 
 
-@pytest.fixture()
-def app():
+def _seed_baseline():
     from app.auth.models import INSIGHTS_ROLE, MEMBER_ROLE, TEACHER_ROLE, Role
+    from framework.extensions import db
+
+    for builtin in (MEMBER_ROLE, TEACHER_ROLE, INSIGHTS_ROLE):
+        if db.session.scalar(db.select(Role).where(Role.name == builtin)) is None:
+            db.session.add(Role(name=builtin))
+            db.session.commit()
+    _seed_master()
+
+
+_CONFIG_SNAPSHOT = {}
+
+
+@pytest.fixture(scope="session")
+def _session_app():
     from app.create_app import create_app
     from framework.extensions import db
 
     application = create_app()
     application.config["TESTING"] = True
     application.config["RATELIMIT_ENABLED"] = False
+    _CONFIG_SNAPSHOT.clear()
+    _CONFIG_SNAPSHOT.update(application.config)
 
     with application.app_context():
         db.create_all()
-        for builtin in (MEMBER_ROLE, TEACHER_ROLE, INSIGHTS_ROLE):
-            if db.session.scalar(db.select(Role).where(Role.name == builtin)) is None:
-                db.session.add(Role(name=builtin))
-                db.session.commit()
-        _seed_master()
+        _seed_baseline()
 
     yield application
 
@@ -128,6 +150,37 @@ def app():
         db.session.remove()
         db.drop_all()
         db.engine.dispose()
+
+
+@pytest.fixture()
+def app(_session_app):
+    from framework.extensions import db
+    from framework.extensions.rate_limit import limiter
+
+    _session_app.config.clear()
+    _session_app.config.update(_CONFIG_SNAPSHOT)
+    # The session app keeps one limiter storage for the whole worker, and
+    # domain routes carry small per-minute limits keyed by IP — without a
+    # reset, counters from earlier tests would 429 later ones. A fresh app
+    # per test (the old fixture) got a fresh storage for free.
+    limiter.reset()
+
+    with _session_app.app_context():
+        db.session.remove()
+        from sqlalchemy import inspect
+
+        existing = set(inspect(db.engine).get_table_names())
+        if any(table.name not in existing for table in db.metadata.sorted_tables):
+            db.create_all()
+        for table in reversed(db.metadata.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+        _seed_baseline()
+
+    yield _session_app
+
+    with _session_app.app_context():
+        db.session.remove()
 
 
 @pytest.fixture()
