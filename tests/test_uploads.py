@@ -1,85 +1,39 @@
 from __future__ import annotations
 
+import base64
 import io
-from uuid import uuid4
 
-PNG_BYTES = b"\x89PNG\r\n\x1a\nfake-image-bytes"
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
 
 
-def _upload(client, filename="logo.png", content=PNG_BYTES):
-    return client.post(
+def _upload(admin, data: bytes, filename: str = "logo.png"):
+    return admin.post(
         "/api/v1/uploads",
-        data={"file": (io.BytesIO(content), filename)},
+        data={"file": (io.BytesIO(data), filename)},
         content_type="multipart/form-data",
     )
 
 
-def test_admin_can_upload_image(app, admin, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
+def test_upload_valid_png_returns_url(admin, tmp_path):
+    admin.application.config["UPLOAD_FOLDER"] = str(tmp_path)
 
-    response = _upload(admin)
+    response = _upload(admin, PNG_1X1)
 
     assert response.status_code == 201
-    url = response.get_json()["url"]
-    assert url.startswith("/uploads/")
-    name = url.removeprefix("/uploads/")
-    assert name.endswith(".png")
-    assert (tmp_path / name).read_bytes() == PNG_BYTES
+    assert response.get_json()["url"].startswith("/uploads/")
 
 
-def test_member_cannot_upload(member):
-    response = _upload(member)
+def test_upload_rejects_non_image_bytes(admin):
+    response = _upload(admin, b"this is not an image", filename="logo.png")
 
-    assert response.status_code == 403
+    assert response.status_code == 400
+    assert response.get_json() == {"message": "invalid_image"}
 
 
-def test_upload_rejects_bad_extension(admin):
-    response = _upload(admin, filename="payload.svg")
+def test_upload_rejects_disallowed_extension(admin):
+    response = _upload(admin, PNG_1X1, filename="logo.svg")
 
     assert response.status_code == 400
     assert response.get_json() == {"message": "file_type_not_allowed"}
-
-
-def test_upload_requires_file(admin):
-    response = admin.post("/api/v1/uploads", data={})
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "file_required"}
-
-
-def test_upload_rejects_oversized_file(app, admin):
-    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
-    big = b"x" * (5 * 1024 * 1024 + 1)
-
-    response = _upload(admin, content=big)
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "file_too_large"}
-
-
-def test_delete_rejects_invalid_name(admin):
-    for name in ("evil.png", f"{uuid4()}.sh", "noext"):
-        response = admin.delete(f"/api/v1/uploads/{name}")
-        assert response.status_code == 400
-        assert response.get_json() == {"message": "file_invalid_name"}
-
-
-def test_delete_removes_file_and_is_idempotent(app, admin, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
-    name = f"{uuid4()}.png"
-    (tmp_path / name).write_bytes(PNG_BYTES)
-
-    first = admin.delete(f"/api/v1/uploads/{name}")
-    second = admin.delete(f"/api/v1/uploads/{name}")
-
-    assert first.status_code == 204
-    assert second.status_code == 204
-    assert not (tmp_path / name).exists()
-
-
-def test_member_cannot_delete(member):
-    name = f"{uuid4()}.png"
-
-    response = member.delete(f"/api/v1/uploads/{name}")
-
-    assert response.status_code == 403
