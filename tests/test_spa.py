@@ -51,3 +51,12 @@ def test_index_response_is_no_cache(app, tmp_path):
     assert status == 200
     assert "Minimals" in html
     assert headers["Cache-Control"] == "no-cache"
+
+
+def test_default_csp_allows_blob_images_for_logo_cropper():
+    from framework.extensions.talisman import DEFAULT_CSP
+
+    img_src = next(
+        part for part in DEFAULT_CSP.split(";") if part.strip().startswith("img-src")
+    )
+    assert "blob:" in img_src

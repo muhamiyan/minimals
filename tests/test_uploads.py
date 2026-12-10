@@ -40,6 +40,13 @@ def test_upload_rejects_bad_extension(admin):
     assert response.get_json() == {"message": "file_type_not_allowed"}
 
 
+def test_upload_rejects_non_image_bytes(admin):
+    response = _upload(admin, content=b"this is not an image")
+
+    assert response.status_code == 400
+    assert response.get_json() == {"message": "invalid_image"}
+
+
 def test_upload_requires_file(admin):
     response = admin.post("/api/v1/uploads", data={})
 
