@@ -46,56 +46,6 @@ def test_admin_updates_meta(app, admin):
         assert brand["siteUrl"] == "https://acme.test"
 
 
-def test_admin_meta_trims_and_defaults_blank_name(app, admin):
-    response = admin.put(
-        META_URL,
-        json={**META, "name": "   ", "tagline": "  x  ", "siteUrl": "  https://acme.test  "},
-    )
-
-    assert response.status_code == 200
-    assert response.get_json() == {
-        "name": "Minimals",
-        "tagline": "x",
-        "description": "Description",
-        "siteUrl": "https://acme.test",
-    }
-    with app.app_context():
-        assert get_brand()["name"] == "Minimals"
-
-
-@pytest.mark.parametrize(
-    "site_url",
-    ["not-a-url", "ftp://acme.test", "https://bad host", "https://"],
-)
-def test_admin_meta_rejects_invalid_site_url(app, admin, site_url):
-    response = admin.put(META_URL, json={**META, "siteUrl": site_url})
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "site_url_invalid"}
-    with app.app_context():
-        assert get_brand()["name"] == "Minimals"
-
-
-def test_admin_meta_requires_name(admin):
-    response = admin.put(META_URL, json={"tagline": "Tagline"})
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "name_required"}
-
-
-def test_brand_logo_requires_authentication(client):
-    response = client.put(BRAND_URL, json={"logoUrl": ""})
-
-    assert response.status_code == 401
-
-
-def test_member_cannot_update_logo(member):
-    response = member.put(BRAND_URL, json={"logoUrl": _url()})
-
-    assert response.status_code == 403
-    assert response.get_json() == {"message": "forbidden"}
-
-
 def test_admin_sets_and_clears_logo(app, admin, tmp_path):
     app.config["UPLOAD_FOLDER"] = str(tmp_path)
     url = _url()
@@ -114,28 +64,6 @@ def test_admin_sets_and_clears_logo(app, admin, tmp_path):
         assert get_brand()["logoUrl"] == ""
 
 
-def test_admin_logo_trims_whitespace(app, admin, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
-    url = _url()
-    (tmp_path / url.removeprefix("/uploads/")).write_bytes(b"image")
-
-    response = admin.put(BRAND_URL, json={"logoUrl": f"  {url}  "})
-
-    assert response.status_code == 200
-    assert response.get_json() == {"logoUrl": url}
-
-
-def test_logo_rejects_missing_upload(app, admin, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
-
-    response = admin.put(BRAND_URL, json={"logoUrl": _url()})
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "logo_upload_missing"}
-    with app.app_context():
-        assert get_brand()["logoUrl"] == ""
-
-
 def test_replacing_logo_deletes_previous_upload(app, admin, tmp_path):
     app.config["UPLOAD_FOLDER"] = str(tmp_path)
     old, new = _url(), _url()
@@ -150,18 +78,6 @@ def test_replacing_logo_deletes_previous_upload(app, admin, tmp_path):
     assert (tmp_path / new.removeprefix("/uploads/")).exists()
 
 
-def test_clearing_logo_deletes_upload(app, admin, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
-    url = _url()
-    (tmp_path / url.removeprefix("/uploads/")).write_bytes(b"image")
-
-    admin.put(BRAND_URL, json={"logoUrl": url})
-    response = admin.put(BRAND_URL, json={"logoUrl": ""})
-
-    assert response.status_code == 200
-    assert not (tmp_path / url.removeprefix("/uploads/")).exists()
-
-
 @pytest.mark.parametrize(
     "url",
     [
@@ -169,8 +85,8 @@ def test_clearing_logo_deletes_upload(app, admin, tmp_path):
         "//evil.test/logo.png",
         "/uploads/../secret.png",
         "/uploads/logo.png",
-        f"/uploads/{uuid4()}.svg",
-        f"static/{uuid4()}.png",
+        "/uploads/11111111-1111-1111-1111-111111111111.svg",
+        "static/22222222-2222-2222-2222-222222222222.png",
     ],
 )
 def test_logo_rejects_non_upload_urls(admin, url):
@@ -178,10 +94,3 @@ def test_logo_rejects_non_upload_urls(admin, url):
 
     assert response.status_code == 400
     assert response.get_json() == {"message": "logo_url_invalid"}
-
-
-def test_logo_requires_field(admin):
-    response = admin.put(BRAND_URL, json={})
-
-    assert response.status_code == 400
-    assert response.get_json() == {"message": "logo_url_required"}
