@@ -191,6 +191,7 @@
   "shared": {
     "search": "Cari…",
     "perPage": "{n} / halaman",
+    "perPageLabel": "Jumlah per halaman",
     "pagination": "Paginasi",
     "prevPage": "Halaman sebelumnya",
     "nextPage": "Halaman berikutnya",

@@ -64,8 +64,9 @@ function go(page: number) {
     <template v-for="(item, index) in pages" :key="index">
       <Button
         v-if="item !== 'gap'"
-        :variant="item === page ? 'solid' : 'outline'"
+        :variant="item === page ? 'subtle' : 'outline'"
         theme="gray"
+        :data-state="item === page ? 'active' : undefined"
         :label="String(item)"
         @click="go(item)"
       />

@@ -1,35 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Select, TextInput, type SelectOptionValue } from 'frappe-ui'
+import { TextInput } from 'frappe-ui'
 
 const { t } = useI18n()
 
 const search = defineModel<string>('search', { default: '' })
-const perPage = defineModel<number>('perPage', { default: 20 })
 
 const props = withDefaults(
   defineProps<{
     placeholder?: string
-    perPageOptions?: { label: string; value: number }[]
-    showPerPage?: boolean
   }>(),
-  {
-    showPerPage: true,
-  },
+  {},
 )
-
-const defaultPerPageOptions = computed(() => [
-  { label: t('shared.perPage', { n: 10 }), value: 10 },
-  { label: t('shared.perPage', { n: 20 }), value: 20 },
-  { label: t('shared.perPage', { n: 50 }), value: 50 },
-  { label: t('shared.perPage', { n: 100 }), value: 100 },
-  { label: t('shared.perPage', { n: 200 }), value: 200 },
-])
-
-function onPerPage(value: SelectOptionValue | null | undefined) {
-  if (typeof value === 'number') perPage.value = value
-}
 </script>
 
 <template>
@@ -41,19 +23,11 @@ function onPerPage(value: SelectOptionValue | null | undefined) {
       :aria-label="props.placeholder ?? t('shared.search')"
       class="w-full min-w-0 sm:w-56"
     />
-    <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
+    <div
+      v-if="$slots.default"
+      class="flex w-full min-w-0 flex-wrap items-center gap-2"
+    >
       <slot />
-      <!-- When the filters leave no room for this select, flex-wrap drops it
-           to its own line (right-aligned via ml-auto) instead of overflowing. -->
-      <div class="ml-auto w-36 shrink-0">
-        <Select
-          v-if="showPerPage"
-          :model-value="perPage"
-          :options="props.perPageOptions ?? defaultPerPageOptions"
-          class="w-full"
-          @update:model-value="onPerPage"
-        />
-      </div>
     </div>
   </div>
 </template>

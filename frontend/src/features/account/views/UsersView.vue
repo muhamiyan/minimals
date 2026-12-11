@@ -97,14 +97,12 @@ onMounted(async () => {
   </div>
 
   <div v-else class="mx-auto w-full max-w-6xl space-y-4 px-5 py-6">
-    <h1 class="text-2xl-semibold text-ink-gray-8">
-      {{ t('route.Users.title') }}
-    </h1>
+    <p class="text-p-sm text-ink-gray-5">
+      {{ t('route.Users.description') }}
+    </p>
 
     <ListToolbar
       v-model:search="search"
-      v-model:per-page="perPage"
-      :show-per-page="!empty"
       :placeholder="t('account.searchUsers')"
     />
 
@@ -118,14 +116,16 @@ onMounted(async () => {
       >
         <List :row-height="32" :columns="columns" class="list-row-px-3">
           <ListHead>
-            <ListHeaderCell>{{ t('account.columns.no') }}</ListHeaderCell>
+            <ListHeaderCell class="pl-[9px]">
+              {{ t('account.columns.no') }}
+            </ListHeaderCell>
             <ListHeaderCell>{{ t('account.columns.user') }}</ListHeaderCell>
             <ListHeaderCell>{{ t('account.columns.appRole') }}</ListHeaderCell>
             <ListHeaderCell class="max-md:hidden">
               {{ t('account.columns.roles') }}
             </ListHeaderCell>
             <ListHeaderCell>{{ t('account.columns.status') }}</ListHeaderCell>
-            <ListHeaderCell class="sr-only">
+            <ListHeaderCell class="sr-only justify-end">
               {{ t('account.columns.actions') }}
             </ListHeaderCell>
           </ListHead>
@@ -133,6 +133,7 @@ onMounted(async () => {
           <ListRows :items="store.items" v-slot="{ item, index }">
             <ListRow :value="item.id" @click="openEdit(item)">
               <ListIndexCell
+                class="pl-[9px]"
                 :page="store.page"
                 :per-page="store.perPage"
                 :index="index"
@@ -166,7 +167,7 @@ onMounted(async () => {
                   variant="subtle"
                 />
               </ListCell>
-              <ListCell>
+              <ListCell class="justify-end">
                 <Button
                   variant="ghost"
                   theme="gray"
@@ -182,9 +183,9 @@ onMounted(async () => {
 
       <ListFoot
         v-if="!store.loading && !store.error && !empty"
+        v-model:per-page="perPage"
         :total="store.total"
         :page="store.page"
-        :per-page="store.perPage"
         @update:page="goToPage"
       />
     </div>

@@ -191,6 +191,7 @@
   "shared": {
     "search": "Search…",
     "perPage": "{n} / page",
+    "perPageLabel": "Items per page",
     "pagination": "Pagination",
     "prevPage": "Previous page",
     "nextPage": "Next page",

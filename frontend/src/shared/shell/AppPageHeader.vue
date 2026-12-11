@@ -21,7 +21,7 @@ const { t, te } = useI18n()
 const slots = useSlots()
 const isDesktop = useMediaQuery('(min-width: 640px)')
 
-const mobileTitle = computed(() => {
+const pageTitle = computed(() => {
   if (props.title) return props.title
   const name = String(route.name ?? '')
   const titleKey = `route.${name}.title`
@@ -33,6 +33,7 @@ const mobileTitle = computed(() => {
 </script>
 
 <template>
+  <h1 v-if="isDesktop" class="sr-only">{{ pageTitle }}</h1>
   <PageHeader v-if="isDesktop">
     <div class="flex min-w-0 items-center gap-2">
       <PageBreadcrumbs :title="title" />
@@ -44,7 +45,7 @@ const mobileTitle = computed(() => {
     <slot v-else />
   </PageHeader>
 
-  <PageHeaderMobile v-else :title="mobileTitle">
+  <PageHeaderMobile v-else :title="pageTitle">
     <template #prefix>
       <Button
         variant="ghost"

@@ -61,9 +61,10 @@ bold (700)`. Semua size punya ketiga varian; `regular` (420) tetap bare
   di-track terpisah per (size, weight) dan tidak bisa mengikuti `font-weight`.
 - `black` **tidak** di-emit (sudah di-drop dari library).
 
-**Pemakaian di repo ini**: judul halaman = `text-2xl-semibold` (Login,
-Register, Dashboard). Body/deskripsi = `text-p-sm`. Label field =
-`text-base-medium`. Sub-judul kartu = `text-xl-semibold`.
+**Pemakaian di repo ini**: judul halaman tanpa shell = `text-2xl-semibold`
+(Login, Register). Halaman di bawah shell memakai judul breadcrumb (§2b).
+Body/deskripsi = `text-p-sm`. Label field = `text-base-medium`. Sub-judul kartu
+= `text-xl-semibold`.
 
 ### Radius
 
@@ -285,6 +286,20 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   `space-y-4` container memisahkan baris terakhir dari pagination — foot harus
   `mt-1` nempel ke list dan keduanya terlihat satu blok (header
   `rounded-t-6`, foot `rounded-b-6`).
+- **Footer = per-page kiri + paginasi kanan.** `ListFoot` memiliki `PerPageSelect`
+  (`v-model:per-page`, terikat ke `useListControls`) di kiri dan `Pagination`
+  `align="end"` di kanan. Per-page TIDAK di `ListToolbar` — toolbar hanya search +
+  slot filter opsional; baris slot dirender hanya bila slot diisi
+  (`v-if="$slots.default"`), jangan sisakan div kosong yang menambah gap phantom
+  di bawah search.
+- **Header mengikuti footer.** Konten kolom pertama (`No` — header + angka index)
+  di-indent `pl-[9px]` agar awal teksnya sejajar awal teks per-page (trigger select
+  punya border 1px + `px-2` internal). Kolom terakhir (Aksi) `justify-end` — header
+  cell dan cell tombol — agar tepi kanan tombol sejajar tepi kanan paginasi.
+- **Halaman aktif paginasi = `subtle` gray + `data-state="active"`** (fill
+  `bg-surface-gray-4`, teks `ink-gray-8`) — pressed-look resmi frappe-ui, tetap
+  keluarga grey. Bukan `solid` dark dan bukan theme warna (`blue`/`green`/`red`):
+  paginasi adalah penanda posisi, bukan primary action.
 - **`class="list-row-px-3"` wajib di `<List>`** — satu nilai mengalir ke
   header & semua baris lewat `--list-row-padding-x`; baris & header tidak bisa
   drift. Jangan `px-3` langsung di header/row.
@@ -306,6 +321,17 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   lebih besar dari `size-8` di sel baris.
 - Chain `loading → error → empty → List` dan gate `v-else` = kontrak data —
   lihat skill **`wiring`** §7a. Polish hanya memegang tampilannya.
+
+## 2b. Judul halaman & breadcrumb
+
+- Judul halaman visible **hanya** di breadcrumb/`PageHeader` shell.
+  `AppPageHeader` menyediakan satu-satunya `<h1>` route: `sr-only` di desktop,
+  h1 bawaan `PageHeaderMobile` di mobile. View dilarang me-render `<h1>` visible
+  berisi judul route yang sama (duplikasi breadcrumb).
+- Di bawah header, halaman menampilkan **deskripsi** `text-p-sm text-ink-gray-5`
+  dari `route.<Name>.description` — key yang sama dengan meta description yang
+  diisi router. Halaman tanpa shell (Login/Register/Setup) tetap memakai
+  `<h1 class="text-2xl-semibold">` sebagai judul satu-satunya.
 
 ## 3. Drift checklist (❌ → ✅)
 
@@ -331,6 +357,10 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
 | warna arbitrer `text-[#...]` padahal ada token | ramp (`text-ink-*`, `bg-surface-*`, `border-outline-*`) |
 | `` `lucide-${x}` `` (template literal) | literal string atau whitelist |
 | `ListFoot` terpisah dari `List` oleh `space-y-4` (pagination mengambang, ada ruang kosong) | bungkus `List` + `ListFoot` di **satu `<div>` polos**; foot `mt-1` |
+| per-page `Select` di toolbar | `PerPageSelect` di `ListFoot` kiri; paginasi kanan |
+| baris slot kosong di `ListToolbar` (gap phantom di bawah search) | `v-if="$slots.default"` pada baris slot |
+| `<h1>` visible mengulang judul breadcrumb | h1 sr-only di `AppPageHeader`; view tampilkan deskripsi `text-p-sm` |
+| halaman aktif paginasi `solid` dark / theme warna (`blue` dsb) | `subtle` gray + `data-state="active"` |
 | `items-baseline` di sel list (teks melayang) | `items-center` |
 | sel `max-md:hidden` tapi `columns.base` masih menghitungnya (grid pecah di mobile) | jumlah track `base` = jumlah sel visible |
 | `px-3` manual di `ListHead`/`ListRow` | `list-row-px-3` di `<List>` |
