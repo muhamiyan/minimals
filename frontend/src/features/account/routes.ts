@@ -12,4 +12,15 @@ export const accountRoutes: RouteRecordRaw[] = [
       description: 'Administer user accounts: role, status, and group memberships.',
     },
   },
+  {
+    path: '/users/:id',
+    name: 'UserDetail',
+    component: () => import('./views/UserDetailView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'User detail',
+      description: 'Profile, groups, and status for this user.',
+    },
+  },
 ]

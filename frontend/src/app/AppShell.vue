@@ -20,7 +20,7 @@ import type { ShellNavItem } from '@/shared/shell/types'
 import { useMediaQuery } from '@/shared/composables/useMediaQuery'
 import { brand } from '@/shared/brand'
 import { useMenuStore } from './menuStore'
-import { mobileNavItems } from './navigation'
+import { mobileNavItems, type NavItem } from './navigation'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 import UserSettingsDialog from './UserSettingsDialog.vue'
 
@@ -75,14 +75,20 @@ const headerMenu = computed(() => [
 ])
 
 // The shell components take resolved rows: labels are translated here and the
-// active state follows the route name (nav keys mirror route names).
+// active state follows the route name (nav keys mirror route names, child
+// routes opt in via `activeNames`).
+function isNavActive(item: NavItem): boolean {
+  const name = String(route.name)
+  return name === item.key || (item.activeNames?.includes(name) ?? false)
+}
+
 const menuItems = computed<ShellNavItem[]>(() =>
   menu.items.map((item) => ({
     key: item.key,
     label: t(item.labelKey),
     icon: item.icon,
     route: item.route,
-    active: String(route.name) === item.key,
+    active: isNavActive(item),
   })),
 )
 const tabItems = computed<ShellNavItem[]>(() =>
@@ -91,7 +97,7 @@ const tabItems = computed<ShellNavItem[]>(() =>
     label: t(item.mobileLabelKey ?? item.labelKey),
     icon: item.icon,
     route: item.route,
-    active: String(route.name) === item.key,
+    active: isNavActive(item),
   })),
 )
 

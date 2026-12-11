@@ -58,6 +58,7 @@ export const useAccountStore = defineStore('account', () => {
   const error = ref('')
   const roles = ref<AccountRole[]>([])
   const rolesLoaded = ref(false)
+  const currentUser = ref<AdminUser | null>(null)
 
   async function fetchUserTotal(): Promise<number> {
     const { data } = await api.get<UserPage>('/account/users', {
@@ -92,6 +93,25 @@ export const useAccountStore = defineStore('account', () => {
     }
   }
 
+  async function fetchUser(id: string): Promise<boolean> {
+    loading.value = true
+    error.value = ''
+    try {
+      const { data } = await api.get<AdminUser>(`/account/users/${id}`)
+      currentUser.value = data
+      return true
+    } catch (e: any) {
+      currentUser.value = null
+      error.value = getErrorMessage(
+        e,
+        i18n.global.t('account.errors.loadUserFailed'),
+      )
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function fetchRoles(): Promise<void> {
     if (rolesLoaded.value) return
     try {
@@ -112,6 +132,7 @@ export const useAccountStore = defineStore('account', () => {
       const { data } = await api.patch<AdminUser>(`/account/users/${id}`, payload)
       const index = items.value.findIndex((user) => user.id === id)
       if (index !== -1) items.value.splice(index, 1, data)
+      if (currentUser.value?.id === id) currentUser.value = data
       return data
     } catch (e: any) {
       error.value = getErrorMessage(
@@ -160,8 +181,11 @@ export const useAccountStore = defineStore('account', () => {
     loading,
     error,
     roles,
+    rolesLoaded,
+    currentUser,
     fetchUserTotal,
     fetchUsers,
+    fetchUser,
     fetchRoles,
     createUser,
     updateUser,

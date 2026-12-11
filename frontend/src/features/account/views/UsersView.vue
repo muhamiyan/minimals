@@ -20,6 +20,7 @@ import { useListControls } from '@/shared/composables/useListControls'
 
 import { useAuthStore } from '@/features/auth/store'
 import { useAccountStore, type AdminUser } from '../store'
+import UserDetailDialog from './UserDetailDialog.vue'
 import UserFormDialog from './UserFormDialog.vue'
 
 const store = useAccountStore()
@@ -53,10 +54,17 @@ const { search, perPage, reload: refresh, goToPage } = useListControls({
 
 const editOpen = ref(false)
 const editing = ref<AdminUser | null>(null)
+const detailOpen = ref(false)
+const detailUser = ref<AdminUser | null>(null)
 
 function openEdit(user: AdminUser) {
   editing.value = user
   editOpen.value = true
+}
+
+function openDetail(user: AdminUser) {
+  detailUser.value = user
+  detailOpen.value = true
 }
 
 function openCreate() {
@@ -131,7 +139,7 @@ onMounted(async () => {
           </ListHead>
 
           <ListRows :items="store.items" v-slot="{ item, index }">
-            <ListRow :value="item.id" @click="openEdit(item)">
+            <ListRow :value="item.id" @click="openDetail(item)">
               <ListIndexCell
                 class="pl-[9px]"
                 :page="store.page"
@@ -150,7 +158,7 @@ onMounted(async () => {
               </ListCell>
               <ListCell>
                 <Badge
-                  :label="item.appRole ?? '–'"
+                  :label="item.appRole === 'admin' ? t('account.roleAdmin') : item.appRole ? t('account.roleUser') : '–'"
                   :theme="item.appRole === 'admin' ? 'blue' : 'gray'"
                   variant="subtle"
                 />
@@ -173,7 +181,7 @@ onMounted(async () => {
                   theme="gray"
                   icon="lucide-pencil"
                   :label="t('account.editUser')"
-                  @click="openEdit(item)"
+                  @click.stop="openEdit(item)"
                 />
               </ListCell>
             </ListRow>
@@ -191,5 +199,6 @@ onMounted(async () => {
     </div>
   </div>
 
+  <UserDetailDialog v-model:open="detailOpen" :user="detailUser" />
   <UserFormDialog v-model:open="editOpen" :user="editing" @saved="refresh" />
 </template>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
+  Button,
   Dialog,
   ErrorMessage,
   MultiSelect,
@@ -27,6 +29,7 @@ const emit = defineEmits<{
 
 const store = useAccountStore()
 const { t } = useI18n()
+const router = useRouter()
 
 const isCreate = computed(() => props.user === null)
 
@@ -48,6 +51,17 @@ const usernameError = computed(() =>
     ? t('auth.usernameRules.noSpaces')
     : '',
 )
+
+const isDirty = computed(() => {
+  const user = props.user
+  if (!user) return false
+  return (
+    fullName.value !== (user.fullName ?? '') ||
+    appRole.value !== (user.appRole ?? 'user') ||
+    isActive.value !== (user.isActive ?? true) ||
+    roleNames.value.join('\0') !== (user.roles ?? []).join('\0')
+  )
+})
 
 function resetForm() {
   const user = props.user
@@ -96,6 +110,16 @@ const actions = computed(() => [
     },
   },
 ])
+
+function openFullEdit() {
+  if (!props.user) return
+  open.value = false
+  router.push({
+    name: 'UserDetail',
+    params: { id: props.user.id },
+    query: { mode: 'edit' },
+  })
+}
 
 async function onResetPassword() {
   if (!props.user || resetting.value) return
@@ -155,10 +179,29 @@ async function onSave() {
 <template>
   <Dialog
     v-model:open="open"
-    :title="isCreate ? t('account.addUser') : t('account.editUser')"
     :icon="isCreate ? 'lucide-user-plus' : 'lucide-user-pen'"
     :actions="actions"
   >
+    <template #title>
+      <div class="flex items-center gap-2">
+        <span class="text-2xl-semibold leading-6 text-ink-gray-8">
+          {{
+            isCreate ? t('account.addUser') : t('account.editUser')
+          }}
+        </span>
+        <Button
+          v-if="!isCreate"
+          variant="ghost"
+          theme="gray"
+          size="sm"
+          icon-left="lucide-eye"
+          :label="t('account.fullEdit')"
+          :disabled="isDirty"
+          @click="openFullEdit"
+        />
+      </div>
+    </template>
+
     <div class="space-y-4">
       <ErrorMessage v-if="error" :message="error" />
 

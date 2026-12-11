@@ -174,6 +174,12 @@ grep -rnE "<(input|button|select|textarea|label|dialog|table)\b" src/
 - Elemen tanpa padanan frappe — boleh native, tapi styling tetap pakai token
   (`bg-surface-*` / `text-ink-*`) supaya theme-aware.
 
+**Import eksplisit wajib.** frappe-ui rc.2 tidak mendaftarkan komponen apa pun
+secara global (plugin `FrappeUI` hanya resources; `FrappeUIProvider` hanya host
+toast/dialog; vite plugin tanpa auto-import). Setiap komponen yang dipakai wajib
+`import { ... } from 'frappe-ui'` — komponen tanpa import tidak ter-render diam-diam
+dan `vue-tsc` tidak menangkapnya.
+
 ### Dialog
 
 Satu komponen `<Dialog>`; `role="dialog"` selalu.
@@ -195,6 +201,15 @@ Satu komponen `<Dialog>`; `role="dialog"` selalu.
     auto-close.
 - Butuh `<FrappeUIProvider>` membungkus app (sudah ada di `App.vue`; plugin
   `app.use(FrappeUI)` di `main.ts` ikut di-`install`).
+- **Hierarki tombol (variant) adalah aturan sistem, bukan per tombol:**
+  submit/create = `solid` gray; aksi sekunder/navigasi = `outline` (header
+  halaman) atau `ghost` (baris list, slot `#title` dialog); dismiss dialog
+  preview = `subtle`. Jangan campur bobot untuk aksi yang sama antar permukaan
+  (mis. Simpan solid di dialog tapi outline di halaman).
+- **Aksi lanjut di title dialog:** slot `#title` boleh berisi `flex` teks title
+  (`text-2xl-semibold leading-6`) + tombol `ghost` size `sm` di sampingnya —
+  dipakai untuk aksi navigasi keluar dialog ("Detail lengkap"/"Edit lengkap").
+  Bila slot `#title` dipakai, jangan pasang prop `:title`.
 
 ### Toast
 
@@ -313,7 +328,11 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   Badge status dan tombol aksi bisa satu sel atau dipisah kolom —
   pilih satu per page, jangan campur.
 - **Badge**: `variant="subtle"` — aktif `green`, nonaktif `gray`; `appRole` admin
-  `blue`, user `gray`.
+  `blue`, user `gray`. Label `appRole` **terlokalisasi** (`account.roleAdmin` /
+  `account.roleUser`), bukan nilai mentah API (`admin`/`user`).
+- **Klik baris → dialog detail; tombol aksi baris → dialog edit.** Baris memakai
+  `@click` ke dialog detail (preview read-only), tombol ghost di sel aksi memakai
+  `@click.stop` ke dialog edit, supaya klik tombol tidak ikut membuka preview.
 - **Grid `columns`**: `base` harus menampung **semua sel yang tampil** di mobile
   (sel yang `max-md:hidden` tidak dihitung). Jumlah track = jumlah sel visible.
   `md` menyertakan sel yang tampil mulai breakpoint `md`.
@@ -328,10 +347,11 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   `AppPageHeader` menyediakan satu-satunya `<h1>` route: `sr-only` di desktop,
   h1 bawaan `PageHeaderMobile` di mobile. View dilarang me-render `<h1>` visible
   berisi judul route yang sama (duplikasi breadcrumb).
-- Di bawah header, halaman menampilkan **deskripsi** `text-p-sm text-ink-gray-5`
-  dari `route.<Name>.description` — key yang sama dengan meta description yang
-  diisi router. Halaman tanpa shell (Login/Register/Setup) tetap memakai
-  `<h1 class="text-2xl-semibold">` sebagai judul satu-satunya.
+- Di bawah header, **halaman list** menampilkan **deskripsi**
+  `text-p-sm text-ink-gray-5` dari `route.<Name>.description` — key yang sama
+  dengan meta description yang diisi router. Halaman tanpa shell
+  (Login/Register/Setup) tetap memakai `<h1 class="text-2xl-semibold">` sebagai
+  judul satu-satunya.
 - **Action header: desktop berlabel, mobile icon-only.** Action utama dirender
   dua kali dengan peran berbeda: `solid` + `icon-left` + `label` (teks visible)
   di slot default — hanya tampil di cabang desktop — dan icon-only di slot
@@ -340,6 +360,30 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   `aria-label`. Jangan hanya menaruh action di slot default (hilang di mobile),
   dan jangan tampilkan teks label di mobile — ruang header mobile diprioritaskan
   untuk judul + navigasi.
+
+## 2c. Detail pages & preview dialog
+
+Pola lengkap user: list → **dialog detail** (klik baris) → **halaman detail**
+(route anak, mis. `/users/:id`).
+
+- **Dialog detail = preview read-only.** Konten `<dl>` label–value dibungkus
+  `mx-auto w-full max-w-sm` (centered, menyusut mengikuti window). Baris detail
+  **tanpa divider** — pemisah cukup padding `py-2.5`. Footer hanya Close =
+  `subtle`. Aksi lanjut ("Detail lengkap") = tombol `ghost` di slot `#title`.
+- **Halaman detail = dua mode.** Container `mx-auto w-full max-w-2xl` (centered,
+  responsif). **Tanpa card wrapper** (`PanelCard`/border/bg) — konten langsung di
+  permukaan halaman. Mode lihat: blok header terpusat (avatar inisial lingkaran,
+  nama `text-2xl-semibold`, email, Badge appRole+status) lalu `<dl>` tanpa
+  divider. Mode edit: form lengkap di halaman (field sama dengan dialog edit +
+  reset password); masuk via tombol Edit header (`outline` desktop / ghost
+  icon-only mobile) atau deep-link `?mode=edit`. Tidak ada paragraf deskripsi.
+- **Navigasi induk tetap aktif di halaman anak.** `NavItem.activeNames` mencantumkan
+  nama route anak; `AppShell` menghitung aktif dari key maupun `activeNames`.
+  Breadcrumb anak memakai `parent` di `breadcrumbMap` + prop `title` shell
+  (nama entitas), `meta` route tetap `requiresAdmin` mengikuti halaman induk.
+- **Field wajib bertanda `*`.** Prop `required` pada input me-render asterisk
+  otomatis via `RequiredIndicator` frappe-ui — pasang di field yang wajib
+  (nama lengkap; email/username/password pada create), jangan hardcode `*` manual.
 
 ## 3. Drift checklist (❌ → ✅)
 
@@ -370,6 +414,12 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
 | `<h1>` visible mengulang judul breadcrumb | h1 sr-only di `AppPageHeader`; view tampilkan deskripsi `text-p-sm` |
 | halaman aktif paginasi `solid` dark / theme warna (`blue` dsb) | `subtle` gray + `data-state="active"` |
 | action header hanya di slot default (hilang di mobile) / label visible di mobile | desktop `solid` icon+label; mobile icon-only `ghost` via `#suffix` |
+| komponen frappe dipakai tanpa import (mengandalkan registrasi global) | import eksplisit dari `frappe-ui` — tidak ada registrasi global di rc.2 |
+| submit `outline` / aksi sekunder `solid` (bobot tombol tidak konsisten) | submit/create `solid`; sekunder `outline`/`ghost`; dismiss preview `subtle` |
+| card wrapper (`PanelCard`) di halaman detail | konten langsung di container terpusat `max-w-*` |
+| divider `divide-y` pada daftar detail | baris padding saja (`py-2.5`) |
+| label badge `appRole` nilai mentah (`admin`/`user`) | label terlokalisasi `roleAdmin`/`roleUser` |
+| nav item tidak aktif di halaman anak | `NavItem.activeNames` + helper `isNavActive` di shell |
 | `items-baseline` di sel list (teks melayang) | `items-center` |
 | sel `max-md:hidden` tapi `columns.base` masih menghitungnya (grid pecah di mobile) | jumlah track `base` = jumlah sel visible |
 | `px-3` manual di `ListHead`/`ListRow` | `list-row-px-3` di `<List>` |

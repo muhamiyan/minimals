@@ -92,7 +92,8 @@
   },
   "crumb": {
     "dashboard": "Dasbor",
-    "users": "Pengguna"
+    "users": "Pengguna",
+    "userDetail": "Detail pengguna"
   },
   "route": {
     "Login": {
@@ -114,6 +115,10 @@
     "Users": {
       "title": "Pengguna",
       "description": "Administrasi pengguna: peran, status, dan grup."
+    },
+    "UserDetail": {
+      "title": "Detail pengguna",
+      "description": "Profil, grup, dan status pengguna ini."
     }
   },
   "field": {
@@ -165,6 +170,10 @@
     },
     "addUser": "Tambah pengguna",
     "editUser": "Edit pengguna",
+    "fullDetail": "Detail lengkap",
+    "fullEdit": "Edit lengkap",
+    "userDetail": "Detail pengguna",
+    "createdOn": "Dibuat pada",
     "fullName": "Nama lengkap",
     "appRole": "Peran app",
     "roleUser": "Pengguna",
@@ -183,6 +192,7 @@
     "passwordReset": "Kata sandi diatur ulang.",
     "errors": {
       "loadUsersFailed": "Gagal memuat pengguna.",
+      "loadUserFailed": "Gagal memuat pengguna ini.",
       "updateUserFailed": "Gagal memperbarui pengguna.",
       "createUserFailed": "Gagal menambah pengguna.",
       "resetPasswordFailed": "Gagal mengatur ulang kata sandi."

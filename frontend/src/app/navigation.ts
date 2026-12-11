@@ -6,6 +6,8 @@ export interface NavItem {
   mobileLabelKey?: string
   icon: string
   route: RouteDestination
+  /** Child route names that also mark this item active (e.g. detail pages). */
+  activeNames?: string[]
   requireAdmin?: boolean
   mobile?: boolean
 }
@@ -28,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'nav.users',
     icon: 'lucide-users',
     route: { name: 'Users' },
+    activeNames: ['UserDetail'],
     requireAdmin: true,
   },
 ]

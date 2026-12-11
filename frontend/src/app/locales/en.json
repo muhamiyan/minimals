@@ -92,7 +92,8 @@
   },
   "crumb": {
     "dashboard": "Dashboard",
-    "users": "Users"
+    "users": "Users",
+    "userDetail": "User detail"
   },
   "route": {
     "Login": {
@@ -114,6 +115,10 @@
     "Users": {
       "title": "Users",
       "description": "User administration: roles, status, and groups."
+    },
+    "UserDetail": {
+      "title": "User detail",
+      "description": "Profile, groups, and status for this user."
     }
   },
   "field": {
@@ -165,6 +170,10 @@
     },
     "addUser": "Add user",
     "editUser": "Edit user",
+    "fullDetail": "Full details",
+    "fullEdit": "Full edit",
+    "userDetail": "User details",
+    "createdOn": "Created",
     "fullName": "Full name",
     "appRole": "App role",
     "roleUser": "User",
@@ -183,6 +192,7 @@
     "passwordReset": "Password reset.",
     "errors": {
       "loadUsersFailed": "Couldn't load users.",
+      "loadUserFailed": "Couldn't load the user.",
       "updateUserFailed": "Couldn't update the user.",
       "createUserFailed": "Couldn't create the user.",
       "resetPasswordFailed": "Couldn't reset the password."

@@ -19,4 +19,8 @@ interface Crumb {
 export const breadcrumbMap: Record<string, Crumb> = {
   Dashboard: { label: 'crumb.dashboard' },
   Users: { label: 'crumb.users' },
+  UserDetail: {
+    label: 'crumb.userDetail',
+    parent: { label: 'crumb.users', route: { name: 'Users' } },
+  },
 }
