@@ -332,6 +332,14 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
   dari `route.<Name>.description` — key yang sama dengan meta description yang
   diisi router. Halaman tanpa shell (Login/Register/Setup) tetap memakai
   `<h1 class="text-2xl-semibold">` sebagai judul satu-satunya.
+- **Action header: desktop berlabel, mobile icon-only.** Action utama dirender
+  dua kali dengan peran berbeda: `solid` + `icon-left` + `label` (teks visible)
+  di slot default — hanya tampil di cabang desktop — dan icon-only di slot
+  `#suffix` `AppPageHeader` (diteruskan ke suffix `PageHeaderMobile`):
+  `variant="ghost"` + prop `icon` (bukan `icon-left`), `label` hanya menjadi
+  `aria-label`. Jangan hanya menaruh action di slot default (hilang di mobile),
+  dan jangan tampilkan teks label di mobile — ruang header mobile diprioritaskan
+  untuk judul + navigasi.
 
 ## 3. Drift checklist (❌ → ✅)
 
@@ -361,6 +369,7 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
 | baris slot kosong di `ListToolbar` (gap phantom di bawah search) | `v-if="$slots.default"` pada baris slot |
 | `<h1>` visible mengulang judul breadcrumb | h1 sr-only di `AppPageHeader`; view tampilkan deskripsi `text-p-sm` |
 | halaman aktif paginasi `solid` dark / theme warna (`blue` dsb) | `subtle` gray + `data-state="active"` |
+| action header hanya di slot default (hilang di mobile) / label visible di mobile | desktop `solid` icon+label; mobile icon-only `ghost` via `#suffix` |
 | `items-baseline` di sel list (teks melayang) | `items-center` |
 | sel `max-md:hidden` tapi `columns.base` masih menghitungnya (grid pecah di mobile) | jumlah track `base` = jumlah sel visible |
 | `px-3` manual di `ListHead`/`ListRow` | `list-row-px-3` di `<List>` |
