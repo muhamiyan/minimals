@@ -26,7 +26,7 @@ import type { DropInfo, MoveContext, TreeNode } from 'frappe-ui'
 import { useAuthStore } from '@/features/auth/store'
 import BrandLogo from '@/shared/components/BrandLogo.vue'
 import PasswordRules from '@/shared/components/PasswordRules.vue'
-import { languageOptions } from '@/app/i18n'
+import { languageOptions, setTimeFormat, timeFormat } from '@/app/i18n'
 import { brand, type BrandMeta } from '@/shared/brand'
 import LogoCropper from './LogoCropper.vue'
 import { useBrandStore } from './brandStore'
@@ -51,6 +51,19 @@ const language = computed({
   get: () => locale.value,
   set: (value: string | number | null) => {
     if (typeof value === 'string') locale.value = value
+  },
+})
+
+const timeFormatOptions = computed(() => [
+  { label: t('settings.preferences.timeFormatAuto'), value: 'auto' },
+  { label: t('settings.preferences.timeFormat24'), value: '24h' },
+  { label: t('settings.preferences.timeFormat12'), value: '12h' },
+])
+
+const timeFormatModel = computed({
+  get: () => timeFormat.value,
+  set: (value: string | number | null) => {
+    if (value === 'auto' || value === '24h' || value === '12h') setTimeFormat(value)
   },
 })
 
@@ -410,6 +423,25 @@ watch([open, activeTab], ([isOpen, tab]) => {
                   v-model="language"
                   :options="languageOptions"
                   :aria-label="t('settings.preferences.language')"
+                  class="w-full sm:w-44"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-8">
+              <div class="min-w-0 flex-1">
+                <div class="text-base-medium leading-tighter text-ink-gray-8">
+                  {{ t('settings.preferences.timeFormat') }}
+                </div>
+                <div class="mt-1 text-base leading-5 text-ink-gray-6">
+                  {{ t('settings.preferences.timeFormatDescription') }}
+                </div>
+              </div>
+              <div class="sm:shrink-0">
+                <Select
+                  v-model="timeFormatModel"
+                  :options="timeFormatOptions"
+                  :aria-label="t('settings.preferences.timeFormat')"
                   class="w-full sm:w-44"
                 />
               </div>

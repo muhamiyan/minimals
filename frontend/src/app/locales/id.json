@@ -42,7 +42,12 @@
       "theme": "Tema",
       "themeDescription": "Terang, gelap, atau ikut sistem.",
       "language": "Bahasa",
-      "languageDescription": "Bahasa yang dipakai di seluruh aplikasi."
+      "languageDescription": "Bahasa yang dipakai di seluruh aplikasi.",
+      "timeFormat": "Format waktu",
+      "timeFormatDescription": "Siklus jam untuk pemilih tanggal dan waktu.",
+      "timeFormatAuto": "Otomatis (ikuti bahasa)",
+      "timeFormat24": "24 jam",
+      "timeFormat12": "12 jam"
     },
     "menu": {
       "title": "Menu",
@@ -200,6 +205,7 @@
   },
   "shared": {
     "search": "Cari…",
+    "selectDateTime": "Pilih tanggal dan waktu",
     "perPage": "{n} / halaman",
     "perPageLabel": "Jumlah per halaman",
     "pagination": "Paginasi",

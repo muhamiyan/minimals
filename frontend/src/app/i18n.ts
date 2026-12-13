@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 
 import en from './locales/en.json'
@@ -43,12 +43,42 @@ export const i18n = createI18n({
   messages: { en, id },
 })
 
+const TIME_FORMAT_KEY = 'minimals-time-format'
+
+export type TimeFormatPreference = 'auto' | '24h' | '12h'
+
+function storedTimeFormat(): TimeFormatPreference {
+  const value = localStorage.getItem(TIME_FORMAT_KEY) ?? ''
+  return value === '24h' || value === '12h' ? value : 'auto'
+}
+
+export const timeFormat = ref<TimeFormatPreference>(storedTimeFormat())
+
+function documentLang(locale: string, preference: TimeFormatPreference): string {
+  if (preference === '24h') return locale === 'id' ? 'id-ID' : 'en-GB'
+  if (preference === '12h') return 'en-US'
+  return locale === 'id' ? 'id-ID' : 'en-US'
+}
+
+function applyDocumentLang() {
+  document.documentElement.lang = documentLang(
+    String(i18n.global.locale.value),
+    timeFormat.value,
+  )
+}
+
+export function setTimeFormat(value: TimeFormatPreference) {
+  timeFormat.value = value
+  localStorage.setItem(TIME_FORMAT_KEY, value)
+  applyDocumentLang()
+}
+
 watch(
   () => i18n.global.locale.value,
   (locale) => {
     localStorage.setItem(STORAGE_KEY, locale)
     document.cookie = `minimals-lang=${locale}; path=/; max-age=31536000; samesite=lax`
-    document.documentElement.lang = locale
+    applyDocumentLang()
   },
   { immediate: true },
 )

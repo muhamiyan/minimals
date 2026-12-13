@@ -42,7 +42,12 @@
       "theme": "Theme",
       "themeDescription": "Light, dark, or follow your system.",
       "language": "Language",
-      "languageDescription": "Language used across the app."
+      "languageDescription": "Language used across the app.",
+      "timeFormat": "Time format",
+      "timeFormatDescription": "Hour cycle for date and time pickers.",
+      "timeFormatAuto": "Auto (follow language)",
+      "timeFormat24": "24-hour",
+      "timeFormat12": "12-hour"
     },
     "menu": {
       "title": "Menu",
@@ -200,6 +205,7 @@
   },
   "shared": {
     "search": "Search…",
+    "selectDateTime": "Select date & time",
     "perPage": "{n} / page",
     "perPageLabel": "Items per page",
     "pagination": "Pagination",
