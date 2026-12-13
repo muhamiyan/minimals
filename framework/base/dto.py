@@ -18,6 +18,7 @@ Example::
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import Any, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -95,7 +96,8 @@ class DTOBase(BaseModel):
             return cls.model_validate(data or {})
         except ValidationError as exc:
             raise ValidationFailed(
-                _format_validation_error(exc, cls)
+                _format_validation_error(exc, cls),
+                details=_validation_error_details(exc),
             ) from exc
 
     def to_data(self, *, by_alias: bool = True, exclude_none: bool = True) -> dict[str, Any]:
@@ -185,6 +187,47 @@ def _format_validation_error(err, model: Any = None) -> str:
             mapped = mapped.replace(placeholder, str(value))
 
     return f"{field}_{mapped}"
+
+
+def _validation_error_details(err) -> dict[str, Any]:
+    """Structured context for the first validation error.
+
+    ``field`` is the leaf alias from the error location, ``reason`` the
+    pydantic error type (the mapped suffix for value errors), and
+    ``limit`` the violated bound when the error carries one. The snake
+    case ``message`` key remains the stable wire contract; details are
+    additive so clients can localise the message per field.
+    """
+    errors = err.errors()
+    if not errors:
+        return {}
+    first = errors[0]
+    details: dict[str, Any] = {}
+    loc = first.get("loc", ())
+    if loc:
+        details["field"] = str(loc[-1])
+    error_type = first.get("type", "")
+    details["reason"] = (
+        _format_value_error_msg(first.get("msg", ""))
+        if error_type == "value_error"
+        else error_type or "validation_error"
+    )
+    ctx = first.get("ctx", {})
+    for key in ("gt", "ge", "lt", "le", "min_length", "max_length"):
+        if key not in ctx:
+            continue
+        value = ctx[key]
+        details["limit"] = (
+            int(value)
+            if isinstance(value, Decimal) and value == int(value)
+            else float(value)
+            if isinstance(value, Decimal)
+            else value.isoformat()
+            if hasattr(value, "isoformat")
+            else value
+        )
+        break
+    return details
 
 
 def _nested_model(annotation: Any) -> Any:
