@@ -67,8 +67,24 @@ class ServiceBase(Generic[R]):
         try:
             db.session.commit()
         except IntegrityError as exc:
-            db.session.rollback()
+            self._rollback_failed_transaction()
             raise Conflict("integrity_error") from exc
+
+    @staticmethod
+    def _rollback_failed_transaction() -> None:
+        """Roll back to the active savepoint instead of the whole session.
+
+        ``Session.rollback()`` discards every pending change in the
+        request, including work done before ``begin_nested()``. When a
+        savepoint is active, roll it back so the caller's outer
+        transaction survives an integrity error (e.g. ``try_post``).
+        """
+        session = db.session()
+        nested = session.get_nested_transaction()
+        if nested is not None:
+            nested.rollback()
+        else:
+            session.rollback()
 
     def _rollback(self) -> None:
         """Roll back the current DB transaction."""
@@ -84,5 +100,5 @@ class ServiceBase(Generic[R]):
         try:
             db.session.flush()
         except IntegrityError as exc:
-            db.session.rollback()
+            self._rollback_failed_transaction()
             raise Conflict("integrity_error") from exc
