@@ -29,8 +29,29 @@ export interface UserPage {
 
 export interface UserQuery {
   search?: string
+  appRole?: string
+  isActive?: boolean
+  role?: string
+  sort?: string
+  order?: 'asc' | 'desc'
   page?: number
   perPage?: number
+}
+
+const EXPORT_PAGE_SIZE = 200
+
+function userParams(query: UserQuery): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = {
+    page: query.page ?? 1,
+    per_page: query.perPage ?? 20,
+  }
+  if (query.search) params.search = query.search
+  if (query.appRole) params.appRole = query.appRole
+  if (query.isActive !== undefined) params.isActive = query.isActive
+  if (query.role) params.role = query.role
+  if (query.sort) params.sort = query.sort
+  if (query.order) params.order = query.order
+  return params
 }
 
 export interface UserUpdatePayload {
@@ -60,36 +81,88 @@ export const useAccountStore = defineStore('account', () => {
   const rolesLoaded = ref(false)
   const currentUser = ref<AdminUser | null>(null)
 
-  async function fetchUserTotal(): Promise<number> {
-    const { data } = await api.get<UserPage>('/account/users', {
-      params: { page: 1, per_page: 1 },
-    })
-    return data.total ?? 0
+  async function countUsers(query: UserQuery = {}): Promise<number> {
+    try {
+      const { data } = await api.get<UserPage>('/account/users', {
+        params: userParams({ ...query, page: 1, perPage: 1 }),
+      })
+      return data.total ?? 0
+    } catch {
+      return 0
+    }
   }
 
+  let fetchGeneration = 0
+
   async function fetchUsers(query: UserQuery = {}): Promise<boolean> {
+    const generation = ++fetchGeneration
     loading.value = true
     error.value = ''
     try {
-      const params: Record<string, string | number> = {
+      const params = userParams({
+        ...query,
         page: query.page ?? page.value,
-        per_page: query.perPage ?? perPage.value,
-      }
-      if (query.search) params.search = query.search
+        perPage: query.perPage ?? perPage.value,
+      })
       const { data } = await api.get<UserPage>('/account/users', { params })
+      if (generation !== fetchGeneration) return false
       items.value = data.items ?? []
       total.value = data.total ?? 0
       page.value = data.page ?? 1
       perPage.value = data.perPage ?? 20
       return true
     } catch (e: any) {
+      if (generation !== fetchGeneration) return false
       error.value = getErrorMessage(
         e,
         i18n.global.t('account.errors.loadUsersFailed'),
       )
       return false
     } finally {
-      loading.value = false
+      if (generation === fetchGeneration) loading.value = false
+    }
+  }
+
+  /** Pages through every match without touching the list's own state. */
+  async function fetchAllUsers(query: UserQuery = {}): Promise<AdminUser[]> {
+    const all: AdminUser[] = []
+    let currentPage = 1
+    try {
+      while (true) {
+        const { data } = await api.get<UserPage>('/account/users', {
+          params: userParams({
+            ...query,
+            page: currentPage,
+            perPage: EXPORT_PAGE_SIZE,
+          }),
+        })
+        const items = data.items ?? []
+        all.push(...items)
+        if (!items.length || all.length >= (data.total ?? 0)) break
+        currentPage += 1
+      }
+      return all
+    } catch (e: any) {
+      error.value = getErrorMessage(
+        e,
+        i18n.global.t('account.errors.loadUsersFailed'),
+      )
+      return []
+    }
+  }
+
+  /** Search users for the command palette without touching the list state. */
+  async function searchUsers(
+    search: string,
+    perPage = 50,
+  ): Promise<AdminUser[]> {
+    try {
+      const { data } = await api.get<UserPage>('/account/users', {
+        params: userParams({ search: search || undefined, page: 1, perPage }),
+      })
+      return data.items ?? []
+    } catch {
+      return []
     }
   }
 
@@ -183,8 +256,10 @@ export const useAccountStore = defineStore('account', () => {
     roles,
     rolesLoaded,
     currentUser,
-    fetchUserTotal,
+    countUsers,
     fetchUsers,
+    fetchAllUsers,
+    searchUsers,
     fetchUser,
     fetchRoles,
     createUser,

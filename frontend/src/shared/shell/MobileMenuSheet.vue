@@ -51,6 +51,9 @@ function onLogout() {
 <template>
   <BottomSheet v-if="!isDesktop" v-model:open="open" :title="title">
     <div class="px-2 pb-4">
+      <div v-if="$slots.header" class="px-2 pb-1 pt-1">
+        <slot name="header" />
+      </div>
       <p class="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-ink-gray-5">
         {{ t('menu.section') }}
       </p>

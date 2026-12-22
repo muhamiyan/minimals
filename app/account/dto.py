@@ -9,6 +9,16 @@ from app.infra.validation import CredentialPolicy, PasswordPolicy, UsernamePolic
 from framework.base import DTOBase
 
 VALID_APP_ROLES = ("user", "admin")
+USER_SORT_FIELDS = (
+    "fullName",
+    "username",
+    "email",
+    "appRole",
+    "isActive",
+    "role",
+    "createdOn",
+)
+USER_SORT_ORDERS = ("asc", "desc")
 
 TAppRole = TypeVar("TAppRole", bound=str | None)
 
@@ -40,6 +50,48 @@ class UserUpdateIn(DTOBase, UsernamePolicy):
         if not self.model_fields_set:
             raise ValueError("no_fields_to_update")
         return self
+
+
+class UserListQueryIn(DTOBase):
+    """Validate admin user-list query parameters."""
+
+    model_config = dict(DTOBase.model_config, extra="ignore")
+
+    search: str | None = DTOBase.field(default=None, max_length=255)
+    app_role: str | None = DTOBase.field(default=None, alias="appRole")
+    active: bool | None = DTOBase.field(default=None, alias="isActive")
+    role: str | None = DTOBase.field(default=None, max_length=64)
+    sort: str | None = DTOBase.field(default=None)
+    order: str | None = DTOBase.field(default=None)
+
+    @field_validator(
+        "search", "app_role", "role", "active", "sort", "order", mode="before"
+    )
+    @classmethod
+    def blank_to_none(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+    @field_validator("app_role")
+    @classmethod
+    def validate_app_role(cls, v: str | None) -> str | None:
+        return _check_app_role(v)
+
+    @field_validator("sort")
+    @classmethod
+    def validate_sort(cls, v: str | None) -> str | None:
+        if v is not None and v not in USER_SORT_FIELDS:
+            raise ValueError("invalid_sort")
+        return v
+
+    @field_validator("order")
+    @classmethod
+    def validate_order(cls, v: str | None) -> str | None:
+        if v is not None and v not in USER_SORT_ORDERS:
+            raise ValueError("invalid_order")
+        return v
 
 
 class UserCreateIn(DTOBase, CredentialPolicy):
@@ -130,6 +182,7 @@ __all__ = [
     "RoleCreateIn",
     "RoleUpdateIn",
     "UserCreateIn",
+    "UserListQueryIn",
     "UserPasswordResetIn",
     "UserUpdateIn",
 ]

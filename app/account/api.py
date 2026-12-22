@@ -8,6 +8,7 @@ from app.account.dto import (
     RoleCreateIn,
     RoleUpdateIn,
     UserCreateIn,
+    UserListQueryIn,
     UserPasswordResetIn,
     UserUpdateIn,
 )
@@ -34,10 +35,17 @@ def list_users():
     if denied := require_role("admin"):
         return denied
 
-    search = request.args.get("search") or None
+    query = UserListQueryIn.validate(request.args)
     page = PageIn.validate(request.args)
     users, total = AccountService().list_users(
-        search=search, page=page.page, per_page=page.per_page
+        search=query.search,
+        app_role=query.app_role,
+        active=query.active,
+        role=query.role,
+        sort=query.sort,
+        order=query.order or "asc",
+        page=page.page,
+        per_page=page.per_page,
     )
     return paginated_response(
         paginate(

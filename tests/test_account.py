@@ -213,3 +213,81 @@ def test_last_admin_cannot_deactivate_self(admin):
 
     assert response.status_code == 422
     assert response.get_json() == {"message": "last_admin"}
+
+
+def test_list_users_filters_by_app_role(admin, member):
+    data = admin.get("/api/v1/account/users?appRole=admin").get_json()
+    assert data["items"]
+    assert {item["appRole"] for item in data["items"]} == {"admin"}
+
+
+def test_list_users_filters_by_active(admin, member):
+    member_id = find_user(admin, "member")["id"]
+    admin.patch(f"/api/v1/account/users/{member_id}", json={"isActive": False})
+
+    data = admin.get("/api/v1/account/users?isActive=false").get_json()
+    assert [item["username"] for item in data["items"]] == ["member"]
+
+
+def test_list_users_filters_by_role(admin, member):
+    admin.post("/api/v1/account/roles", json={"name": "Auditor"})
+    member_id = find_user(admin, "member")["id"]
+    admin.patch(f"/api/v1/account/users/{member_id}", json={"roleNames": ["Auditor"]})
+
+    data = admin.get("/api/v1/account/users?role=Auditor").get_json()
+    assert [item["username"] for item in data["items"]] == ["member"]
+
+
+def test_list_users_combines_search_and_filter(admin, member):
+    data = admin.get("/api/v1/account/users?search=member&appRole=user").get_json()
+    assert [item["username"] for item in data["items"]] == ["member"]
+
+
+def test_list_users_ignores_blank_filters(admin, member):
+    data = admin.get("/api/v1/account/users?appRole=&isActive=&role=").get_json()
+    assert data["total"] >= 2
+
+
+def test_list_users_rejects_invalid_app_role(admin):
+    response = admin.get("/api/v1/account/users?appRole=superuser")
+    assert response.status_code == 400
+    assert set(response.get_json()) == {"message"}
+
+
+def test_list_users_sorts_by_full_name(admin, member):
+    names = [
+        item["fullName"]
+        for item in admin.get(
+            "/api/v1/account/users?sort=fullName&order=asc"
+        ).get_json()["items"]
+    ]
+    assert names == sorted(names)
+
+    names_desc = [
+        item["fullName"]
+        for item in admin.get(
+            "/api/v1/account/users?sort=fullName&order=desc"
+        ).get_json()["items"]
+    ]
+    assert names_desc == sorted(names, reverse=True)
+
+
+def test_list_users_rejects_invalid_sort(admin):
+    response = admin.get("/api/v1/account/users?sort=password")
+    assert response.status_code == 400
+    assert response.get_json() == {"message": "sort_invalid_sort"}
+
+
+def test_list_users_rejects_invalid_order(admin):
+    response = admin.get("/api/v1/account/users?sort=fullName&order=sideways")
+    assert response.status_code == 400
+    assert response.get_json() == {"message": "order_invalid_order"}
+
+
+def test_list_users_sorts_by_role(admin, member):
+    admin.post("/api/v1/account/roles", json={"name": "Zeta"})
+    member_id = find_user(admin, "member")["id"]
+    admin.patch(f"/api/v1/account/users/{member_id}", json={"roleNames": ["Zeta"]})
+
+    data = admin.get("/api/v1/account/users?sort=role&order=desc").get_json()
+    assert data["items"][0]["username"] == "member"

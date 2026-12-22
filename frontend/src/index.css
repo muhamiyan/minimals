@@ -47,3 +47,11 @@ body {
   min-width: 0;
   flex-shrink: 1;
 }
+
+/* The desktop shell viewport ships `overflow: hidden scroll` inline. Wide
+ * tables keep their track minimums and scroll sideways instead of crushing
+ * every column; vertical scrolling and the sticky header share the same
+ * scrollport. */
+[data-slot='desktop-shell'] [data-slot='scroll-area-viewport'] {
+  overflow-x: auto !important;
+}

@@ -11,6 +11,7 @@ withDefaults(
     empty?: boolean
     icon?: string
     emptyMessage?: string
+    emptyDescription?: string
   }>(),
   {
     loading: false,
@@ -30,11 +31,16 @@ withDefaults(
 
   <div
     v-else-if="empty"
-    class="flex flex-col items-center gap-2 py-10 text-center"
+    class="flex flex-col items-center justify-center gap-3 px-8 py-10 text-center"
   >
-    <span :class="[icon, 'size-8 text-ink-gray-4']" aria-hidden="true" />
-    <p class="text-p-sm text-ink-gray-5">
+    <div class="rounded-full bg-surface-gray-2 p-3 text-ink-gray-5">
+      <span :class="[icon, 'size-6']" aria-hidden="true" />
+    </div>
+    <p class="text-base text-ink-gray-7">
       {{ emptyMessage ?? t('shared.noResults') }}
+    </p>
+    <p v-if="emptyDescription" class="text-sm text-ink-gray-5">
+      {{ emptyDescription }}
     </p>
     <slot name="action" />
   </div>

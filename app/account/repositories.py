@@ -4,9 +4,29 @@ from __future__ import annotations
 from sqlalchemy import func, or_, select
 
 from app.account.models import ApiKey, UserPreference
-from app.auth.models import User
+from app.auth.models import Role, User, user_roles
 from framework.base import RepositoryBase
 from framework.extensions import db
+
+# A user's first role name stands in for the whole many-to-many set when sorting.
+_role_name = (
+    select(func.min(Role.name))
+    .select_from(Role)
+    .join(user_roles, user_roles.c.role_id == Role.id)
+    .where(user_roles.c.user_id == User.id)
+    .correlate(User)
+    .scalar_subquery()
+)
+
+USER_SORT_COLUMNS = {
+    "fullName": User.full_name,
+    "username": User.username,
+    "email": User.email,
+    "appRole": User.app_role,
+    "isActive": User.active,
+    "role": _role_name,
+    "createdOn": User.created_on,
+}
 
 
 class AccountRepository(RepositoryBase[User]):
@@ -34,32 +54,56 @@ class AccountRepository(RepositoryBase[User]):
         )
 
     def list_users(
-        self, *, search: str | None = None, page: int = 1, per_page: int = 20
+        self,
+        *,
+        search: str | None = None,
+        app_role: str | None = None,
+        active: bool | None = None,
+        role: str | None = None,
+        sort: str | None = None,
+        order: str = "asc",
+        page: int = 1,
+        per_page: int = 20,
     ) -> tuple[list[User], int]:
-        condition = None
+        conditions = []
         if search:
             like = f"%{search}%"
-            condition = or_(
-                User.email.ilike(like),
-                User.username.ilike(like),
-                User.full_name.ilike(like),
+            conditions.append(
+                or_(
+                    User.email.ilike(like),
+                    User.username.ilike(like),
+                    User.full_name.ilike(like),
+                )
             )
+        if app_role:
+            conditions.append(User.app_role == app_role)
+        if active is not None:
+            conditions.append(User.active.is_(active))
+        if role:
+            conditions.append(User.roles.any(Role.name == role))
+        column = USER_SORT_COLUMNS.get(sort or "")
+        if column is None:
+            order_by = (User.id,)
+        else:
+            direction = column.desc() if order == "desc" else column.asc()
+            # The id keeps equal values in a stable order across pages.
+            order_by = (direction, User.id)
         # Page over bare ids first: limit on the entity select would
         # paginate the joinedload fan-out instead of distinct users.
         count_stmt = select(func.count(func.distinct(User.id)))
         page_stmt = (
             select(User.id)
-            .order_by(User.id)
+            .order_by(*order_by)
             .offset((page - 1) * per_page)
             .limit(per_page)
         )
-        if condition is not None:
-            count_stmt = count_stmt.where(condition)
-            page_stmt = page_stmt.where(condition)
+        if conditions:
+            count_stmt = count_stmt.where(*conditions)
+            page_stmt = page_stmt.where(*conditions)
         total = db.session.execute(count_stmt).scalar() or 0
         items = list(
             db.session.execute(
-                select(User).where(User.id.in_(page_stmt)).order_by(User.id)
+                select(User).where(User.id.in_(page_stmt)).order_by(*order_by)
             ).scalars().unique().all()
         )
         return items, total
