@@ -45,9 +45,27 @@ class AccountService(ServiceBase[AccountRepository]):
 
     # --- users --------------------------------------------------------
     def list_users(
-        self, *, search: str | None = None, page: int = 1, per_page: int = 20
+        self,
+        *,
+        search: str | None = None,
+        app_role: str | None = None,
+        active: bool | None = None,
+        role: str | None = None,
+        sort: str | None = None,
+        order: str = "asc",
+        page: int = 1,
+        per_page: int = 20,
     ) -> tuple[list[User], int]:
-        return self._repo.list_users(search=search, page=page, per_page=per_page)
+        return self._repo.list_users(
+            search=search,
+            app_role=app_role,
+            active=active,
+            role=role,
+            sort=sort,
+            order=order,
+            page=page,
+            per_page=per_page,
+        )
 
     def list_all_users(self) -> list[User]:
         return self._repo.list(order_by=User.id)

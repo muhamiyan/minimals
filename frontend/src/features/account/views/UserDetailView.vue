@@ -3,8 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Badge,
   Button,
+  Dropdown,
   ErrorMessage,
   MultiSelect,
   Password,
@@ -13,18 +13,22 @@ import {
   Switch,
   TextInput,
   toast,
+  type DropdownOptions,
 } from 'frappe-ui'
 
 import AppPageHeader from '@/shared/shell/AppPageHeader.vue'
+import FormSection from '@/shared/components/FormSection.vue'
 import PasswordRules from '@/shared/components/PasswordRules.vue'
+import StatusPill from '@/shared/components/StatusPill.vue'
 import { useAccountStore } from '../store'
 
 const store = useAccountStore()
 const route = useRoute()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const loaded = ref(false)
-const mode = ref<'view' | 'edit'>('view')
+const saving = ref(false)
+const formError = ref('')
 
 const user = computed(() => store.currentUser)
 
@@ -32,43 +36,10 @@ const displayName = computed(
   () => user.value?.fullName || user.value?.username || '',
 )
 
-const initial = computed(() => displayName.value.charAt(0).toUpperCase() || '?')
-
-const appRoleLabel = computed(() => {
-  if (user.value?.appRole === 'admin') return t('account.roleAdmin')
-  if (user.value?.appRole) return t('account.roleUser')
-  return '–'
-})
-
-const createdOnLabel = computed(() => {
-  const raw = user.value?.createdOn
-  if (!raw) return '–'
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return '–'
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-    date,
-  )
-})
-
-async function load() {
-  const ok = await store.fetchUser(String(route.params.id))
-  if (ok && route.query.mode === 'edit') mode.value = 'edit'
-  loaded.value = true
-}
-
-onMounted(() => {
-  load()
-  store.fetchRoles()
-})
-
-// --- Full edit mode (page form) ---
-
 const fullName = ref('')
 const appRole = ref('user')
 const roleNames = ref<string[]>([])
 const isActive = ref(true)
-const saving = ref(false)
-const formError = ref('')
 const resetPassword = ref('')
 const resetting = ref(false)
 const resetError = ref('')
@@ -85,8 +56,15 @@ function initForm() {
   formError.value = ''
 }
 
-watch(mode, (next) => {
-  if (next === 'edit') initForm()
+const isDirty = computed(() => {
+  const current = user.value
+  if (!current) return false
+  return (
+    fullName.value !== (current.fullName ?? '') ||
+    appRole.value !== (current.appRole ?? 'user') ||
+    isActive.value !== current.isActive ||
+    roleNames.value.join('\0') !== (current.roles ?? []).join('\0')
+  )
 })
 
 const appRoleOptions = computed(() => [
@@ -98,8 +76,22 @@ const roleOptions = computed(() =>
   store.roles.map((role) => ({ label: role.name, value: role.name })),
 )
 
+async function load() {
+  loaded.value = false
+  const ok = await store.fetchUser(String(route.params.id))
+  if (ok) initForm()
+  loaded.value = true
+}
+
+onMounted(() => {
+  load()
+  store.fetchRoles()
+})
+
+watch(() => route.params.id, load)
+
 async function onSave() {
-  if (!user.value || saving.value) return
+  if (!user.value || saving.value || !isDirty.value) return
   saving.value = true
   formError.value = ''
   const updated = await store.updateUser(user.value.id, {
@@ -113,9 +105,90 @@ async function onSave() {
     formError.value = store.error
     return
   }
+  initForm()
   toast.success(t('account.userUpdated'))
-  mode.value = 'view'
 }
+
+const useFullWidth = ref(false)
+
+const containerClass = computed(() =>
+  useFullWidth.value
+    ? 'mx-auto w-full px-0 pb-10 sm:px-5'
+    : 'mx-auto w-full max-w-[940px] px-3 pb-10 sm:px-5',
+)
+
+function printPage() {
+  window.print()
+}
+
+function toggleWidth() {
+  useFullWidth.value = !useFullWidth.value
+}
+
+function scrollToSecurity() {
+  document
+    .getElementById('security')
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function copy(value: string) {
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.success(t('account.copied'))
+  } catch {
+    toast.error(t('error.generic'))
+  }
+}
+
+const viewOptions = computed<DropdownOptions>(() => [
+  {
+    label: useFullWidth.value
+      ? t('account.formWidth')
+      : t('account.fullWidth'),
+    icon: useFullWidth.value ? 'lucide-minimize-2' : 'lucide-maximize-2',
+    onClick: toggleWidth,
+  },
+])
+
+const actionOptions = computed<DropdownOptions>(() => {
+  const current = user.value
+  if (!current) return []
+  return [
+    {
+      label: current.isActive
+        ? t('account.deactivate')
+        : t('account.activate'),
+      icon: current.isActive ? 'lucide-user-x' : 'lucide-user-check',
+      onClick: () => {
+        isActive.value = !isActive.value
+      },
+    },
+    {
+      label: t('account.resetPassword'),
+      icon: 'lucide-key-round',
+      onClick: scrollToSecurity,
+    },
+    {
+      group: t('account.copy'),
+      options: [
+        {
+          label: t('account.copyEmail'),
+          onClick: () => copy(current.email),
+        },
+        {
+          label: t('account.copyId'),
+          onClick: () => copy(current.id),
+        },
+      ],
+    },
+  ]
+})
+
+const mobileOptions = computed<DropdownOptions>(() => [
+  { label: t('account.print'), icon: 'lucide-printer', onClick: printPage },
+  ...viewOptions.value,
+  ...actionOptions.value,
+])
 
 async function onResetPassword() {
   if (!user.value || resetting.value) return
@@ -133,25 +206,79 @@ async function onResetPassword() {
 </script>
 
 <template>
-  <AppPageHeader :title="displayName || undefined">
-    <template #default>
-      <Button
-        v-if="mode === 'view'"
-        variant="outline"
-        theme="gray"
-        icon-left="lucide-user-pen"
-        :label="t('account.editUser')"
-        @click="mode = 'edit'"
+  <AppPageHeader
+    :title="displayName || undefined"
+    :parent="{ label: t('nav.users'), route: { name: 'Users' } }"
+  >
+    <template #leading>
+      <StatusPill
+        v-if="user"
+        :status="user.isActive ? t('account.statusActive') : t('account.statusInactive')"
+        :theme="user.isActive ? 'green' : 'gray'"
       />
     </template>
-    <template v-if="mode === 'view'" #suffix>
-      <Button
-        variant="ghost"
-        theme="gray"
-        icon="lucide-user-pen"
-        :label="t('account.editUser')"
-        @click="mode = 'edit'"
-      />
+    <template #default>
+      <template v-if="user">
+        <Button
+          variant="subtle"
+          theme="gray"
+          icon="lucide-printer"
+          :label="t('account.print')"
+          :tooltip="t('account.print')"
+          @click="printPage"
+        />
+        <Dropdown :options="viewOptions" align="end">
+          <template #trigger>
+            <Button variant="subtle" theme="gray" :label="t('account.view')" />
+          </template>
+        </Dropdown>
+        <Dropdown :options="actionOptions" align="end">
+          <template #trigger>
+            <Button
+              variant="subtle"
+              theme="gray"
+              icon="lucide-ellipsis"
+              :label="t('account.actions')"
+              :tooltip="t('account.actions')"
+            />
+          </template>
+        </Dropdown>
+        <Button
+          variant="solid"
+          theme="gray"
+          icon-left="lucide-check"
+          :label="t('account.saveChanges')"
+          :tooltip="t('account.saveChanges')"
+          :loading="saving"
+          :disabled="!isDirty"
+          @click="onSave"
+        />
+      </template>
+    </template>
+    <template #suffix>
+      <template v-if="user">
+        <Dropdown :options="mobileOptions" align="end">
+          <template #trigger>
+            <Button
+              variant="ghost"
+              theme="gray"
+              icon="lucide-ellipsis"
+              :label="t('account.actions')"
+              :tooltip="t('account.actions')"
+            />
+          </template>
+        </Dropdown>
+        <Button
+          variant="ghost"
+          theme="gray"
+          icon="lucide-check"
+          :label="t('account.saveChanges')"
+          :tooltip="t('account.saveChanges')"
+          :loading="saving"
+          :disabled="!isDirty"
+          @click="onSave"
+        />
+      </template>
     </template>
   </AppPageHeader>
 
@@ -159,140 +286,72 @@ async function onResetPassword() {
     <Spinner />
   </div>
 
-  <div
-    v-else-if="user && mode === 'view'"
-    class="mx-auto w-full max-w-2xl space-y-4 px-5 py-6"
-  >
-    <div>
-      <div class="flex flex-col items-center gap-2 text-center">
-        <div
-          class="flex size-14 items-center justify-center rounded-full bg-surface-gray-3 text-xl-semibold text-ink-gray-8"
-          aria-hidden="true"
-        >
-          {{ initial }}
-        </div>
-        <div class="min-w-0">
-          <div class="truncate text-2xl-semibold text-ink-gray-8">
-            {{ displayName }}
-          </div>
-          <div class="truncate text-p-sm text-ink-gray-5">{{ user.email }}</div>
-        </div>
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <Badge
-            :label="appRoleLabel"
-            :theme="user.appRole === 'admin' ? 'blue' : 'gray'"
-            variant="subtle"
-          />
-          <Badge
-            :label="user.isActive ? t('account.statusActive') : t('account.statusInactive')"
-            :theme="user.isActive ? 'green' : 'gray'"
-            variant="subtle"
-          />
-        </div>
-      </div>
+  <div v-else-if="user" :class="containerClass">
+    <ErrorMessage v-if="formError" :message="formError" />
 
-      <dl class="mt-4">
-        <div class="flex items-center justify-between gap-4 py-2.5">
-          <dt class="text-p-sm text-ink-gray-5">{{ t('account.fullName') }}</dt>
-          <dd class="truncate text-base-medium text-ink-gray-8">
-            {{ user.fullName || user.username }}
-          </dd>
-        </div>
-        <div class="flex items-center justify-between gap-4 py-2.5">
-          <dt class="text-p-sm text-ink-gray-5">{{ t('field.username') }}</dt>
-          <dd class="truncate text-base-medium text-ink-gray-8">
-            {{ user.username }}
-          </dd>
-        </div>
-        <div class="flex items-center justify-between gap-4 py-2.5">
-          <dt class="text-p-sm text-ink-gray-5">{{ t('field.email') }}</dt>
-          <dd class="truncate text-base-medium text-ink-gray-8">{{ user.email }}</dd>
-        </div>
-        <div class="flex items-center justify-between gap-4 py-2.5">
-          <dt class="text-p-sm text-ink-gray-5">{{ t('account.roleNames') }}</dt>
-          <dd class="truncate text-base-medium text-ink-gray-8">
-            {{ user.roles.length ? user.roles.join(', ') : '–' }}
-          </dd>
-        </div>
-        <div class="flex items-center justify-between gap-4 py-2.5">
-          <dt class="text-p-sm text-ink-gray-5">{{ t('account.createdOn') }}</dt>
-          <dd class="text-base-medium text-ink-gray-8">{{ createdOnLabel }}</dd>
-        </div>
-      </dl>
-
-    </div>
-  </div>
-
-  <div
-    v-else-if="user"
-    class="mx-auto w-full max-w-2xl space-y-4 px-5 py-6"
-  >
-    <div class="space-y-4">
-        <ErrorMessage v-if="formError" :message="formError" />
-
+    <div class="divide-y divide-outline-gray-1">
+      <FormSection :title="t('account.sections.profile')" :columns="2">
         <TextInput
           v-model="fullName"
           :label="t('account.fullName')"
           placeholder="Abdullah"
           required
+          size="md"
+          variant="outline"
         />
-
         <Select
           v-model="appRole"
           :label="t('account.appRole')"
           :options="appRoleOptions"
+          size="md"
+          variant="outline"
         />
-
         <MultiSelect
           v-model="roleNames"
           :label="t('account.roleNames')"
           :options="roleOptions"
           :placeholder="t('account.rolesPlaceholder')"
+          size="md"
+          variant="outline"
         />
+      <Switch
+        v-model="isActive"
+        :label="t('account.isActive')"
+        class="[&>div]:flex-col [&>div]:items-start [&>div]:justify-start [&>div]:gap-y-1.5"
+      />
+    </FormSection>
 
-        <Switch
-          v-model="isActive"
-          :label="t('account.isActive')"
+      <FormSection
+        id="security"
+        :title="t('account.sections.security')"
+        :columns="2"
+      >
+        <ErrorMessage
+          v-if="resetError"
+          :message="resetError"
+          class="md:col-span-2"
         />
-
-        <div class="space-y-3 border-t border-outline-gray-1 pt-4">
-          <div class="text-base-medium text-ink-gray-8">
-            {{ t('account.resetPassword') }}
-          </div>
-          <ErrorMessage v-if="resetError" :message="resetError" />
-          <Password
-            v-model="resetPassword"
-            :label="t('account.newPassword')"
-            placeholder="••••••••"
-            autocomplete="new-password"
-          />
-          <PasswordRules :password="resetPassword" />
-          <Button
-            variant="subtle"
-            theme="gray"
-            icon-left="lucide-key-round"
-            :label="t('account.resetPassword')"
-            :loading="resetting"
-            :disabled="!resetPassword"
-            @click="onResetPassword"
-          />
-        </div>
-
-        <div class="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            theme="gray"
-            :label="t('shared.cancel')"
-            @click="mode = 'view'"
-          />
-          <Button
-            variant="solid"
-            theme="gray"
-            :label="t('account.saveChanges')"
-            :loading="saving"
-            @click="onSave"
-          />
-        </div>
+        <Password
+          v-model="resetPassword"
+          :label="t('account.newPassword')"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          size="md"
+          variant="outline"
+        />
+        <PasswordRules :password="resetPassword" />
+        <Button
+          variant="subtle"
+          theme="gray"
+          icon-left="lucide-key-round"
+          :label="t('account.resetPassword')"
+          :tooltip="t('tooltip.resetPassword')"
+          :loading="resetting"
+          :disabled="!resetPassword"
+          class="justify-self-start md:col-span-2"
+          @click="onResetPassword"
+        />
+      </FormSection>
     </div>
   </div>
 

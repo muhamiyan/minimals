@@ -62,7 +62,7 @@ bold (700)`. Semua size punya ketiga varian; `regular` (420) tetap bare
 - `black` **tidak** di-emit (sudah di-drop dari library).
 
 **Pemakaian di repo ini**: judul halaman tanpa shell = `text-2xl-semibold`
-(Login, Register). Halaman di bawah shell memakai judul breadcrumb (§2b).
+(Login, Register). Halaman di bawah shell memakai judul header (§2b).
 Body/deskripsi = `text-p-sm`. Label field = `text-base-medium`. Sub-judul kartu
 = `text-xl-semibold`.
 
@@ -297,20 +297,46 @@ shared components + host `<Toaster>` + `<Dialogs/>`. Wajib untuk `toast.*` dan
 Halaman list di repo ini (`shared/components/List*` + `useListControls`) punya
 geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
 
-- **Satu wrapper `<div>` polos** untuk `List` + `ListFoot`. Jangan biarkan
-  `space-y-4` container memisahkan baris terakhir dari pagination — foot harus
-  `mt-1` nempel ke list dan keduanya terlihat satu blok (header
-  `rounded-t-6`, foot `rounded-b-6`).
-- **Footer = per-page kiri + paginasi kanan.** `ListFoot` memiliki `PerPageSelect`
-  (`v-model:per-page`, terikat ke `useListControls`) di kiri dan `Pagination`
-  `align="end"` di kanan. Per-page TIDAK di `ListToolbar` — toolbar hanya search +
-  slot filter opsional; baris slot dirender hanya bila slot diisi
-  (`v-if="$slots.default"`), jangan sisakan div kosong yang menambah gap phantom
-  di bawah search.
-- **Header mengikuti footer.** Konten kolom pertama (`No` — header + angka index)
-  di-indent `pl-[9px]` agar awal teksnya sejajar awal teks per-page (trigger select
-  punya border 1px + `px-2` internal). Kolom terakhir (Aksi) `justify-end` — header
-  cell dan cell tombol — agar tepi kanan tombol sejajar tepi kanan paginasi.
+- **Satu wrapper `<div>` polos** untuk `List` + `ListPaginator`. Jangan biarkan
+  `space-y-4` container memisahkan baris terakhir dari pagination.
+- **Footer = `ListPaginator`.** Range kiri (`1 - 20`), kontrol halaman di tengah
+  (prev / input nomor / max), dan `TabButtons` jumlah per halaman di kanan.
+  Tab jumlah hanya muncul saat `total >= count`. Per-page TIDAK di header/toolbar.
+- **Footer menempel ke bawah tanpa mematikan scroll.** Container halaman list:
+  `flex min-h-[calc(100dvh-7rem)] flex-col px-5 sm:min-h-[calc(100dvh-3rem)]`
+  (mobile dikurangi header + bottom nav), area list `flex-1`, paginator
+  `shrink-0`, tanpa padding bawah. `meta.scroll` route tetap `true`.
+- **Tidak ada toolbar search terpisah.** Search list memakai command palette di
+  header shell (`ShellSearch`), bukan `TextInput` di atas list. Filter, export,
+  dan aksi utama juga di header (§2b). Chip filter aktif tampil di baris
+  terpisah di atas list.
+- **Empty state = `ListState`.** Ikon di lingkaran
+  (`rounded-full bg-surface-gray-2 p-3 text-ink-gray-5`, ikon `size-6`), judul
+  `text-base text-ink-gray-7`, deskripsi `text-sm text-ink-gray-5`, aksi `mt-2`.
+  Ikon `lucide-search-x` saat filtered, ikon domain saat kosong. Saat
+  `isFiltered`: tombol `Clear filters`; selain itu aksi create utama (`solid`).
+  Gunakan slot `#action` milik `ListState`.
+- **Index column kanan.** Label header `#` (bukan `No`) dan angka index memakai
+  `justify-end pe-2` (`ListIndexCell`), warna angka `text-ink-gray-4
+  tabular-nums`. Kolom terakhir (Aksi) juga `justify-end` — header cell dan cell
+  tombol, header aksi `sr-only`.
+- **Header sticky & transparan.** `ListHead` = `sticky top-0 z-10 bg-surface-base`
+  (border-b datang dari `ListHeader` frappe-ui). Jangan pakai blok abu-abu
+  `rounded-t-6`.
+- **`list-gap` > 0 bisa memotong track pertama.** Header list adalah subgrid;
+  dengan `--list-gap` aktif, lebar item menyusut sebesar gap sehingga teks `#`
+  terpotong. Pakai `list-gap-0` (atau tanpa gap) kecuali sudah diverifikasi
+  lewat matriks track di DevTools.
+- **Kolom sortable = `ListHeaderCellSort`.** State `{ fieldname, direction }`
+  disimpan di view; klik men-toggle asc→desc (asc dulu), reset halaman ke 1,
+  lalu fetch ulang. Backend menerima `sort` + `order` (`asc`/`desc`) dan
+  memvalidasi field terhadap whitelist. Semua kolom data sortable agar bobot
+  teks dan ruang ikon seragam; hanya index (`#`) dan aksi (sr-only) yang
+  `ListHeaderCell` polos.
+- **Kolom teks pakai min width, bukan `minmax(0, …)`.** Track yang boleh
+  menyusut sampai 0 membuat label header remuk dan terpotong. Viewport desktop
+  di-override `overflow-x: auto` supaya tabel lebar bisa digeser horizontal
+  tanpa mematikan sticky header (satu scrollport).
 - **Halaman aktif paginasi = `subtle` gray + `data-state="active"`** (fill
   `bg-surface-gray-4`, teks `ink-gray-8`) — pressed-look resmi frappe-ui, tetap
   keluarga grey. Bukan `solid` dark dan bukan theme warna (`blue`/`green`/`red`):
@@ -330,60 +356,120 @@ geometri tetap. Yang dilanggar di sini yang paling cepat terlihat "kurang rapi":
 - **Badge**: `variant="subtle"` — aktif `green`, nonaktif `gray`; `appRole` admin
   `blue`, user `gray`. Label `appRole` **terlokalisasi** (`account.roleAdmin` /
   `account.roleUser`), bukan nilai mentah API (`admin`/`user`).
-- **Klik baris → dialog detail; tombol aksi baris → dialog edit.** Baris memakai
-  `@click` ke dialog detail (preview read-only), tombol ghost di sel aksi memakai
-  `@click.stop` ke dialog edit, supaya klik tombol tidak ikut membuka preview.
+- **Klik baris → halaman detail (langsung editable).** Tidak ada dialog preview
+  atau tombol aksi edit di baris; baris adalah satu-satunya jalan masuk.
 - **Grid `columns`**: `base` harus menampung **semua sel yang tampil** di mobile
   (sel yang `max-md:hidden` tidak dihitung). Jumlah track = jumlah sel visible.
   `md` menyertakan sel yang tampil mulai breakpoint `md`.
-- **`list-row-px-3` + row-height 32** untuk list padat admin; jangan icon-size
-  lebih besar dari `size-8` di sel baris.
+- **`list-row-px-3` + row-height 48** untuk list admin; jangan
+  icon-size lebih besar dari `size-8` di sel baris.
 - Chain `loading → error → empty → List` dan gate `v-else` = kontrak data —
   lihat skill **`wiring`** §7a. Polish hanya memegang tampilannya.
 
-## 2b. Judul halaman & breadcrumb
+## 2b. Judul halaman & header
 
-- Judul halaman visible **hanya** di breadcrumb/`PageHeader` shell.
-  `AppPageHeader` menyediakan satu-satunya `<h1>` route: `sr-only` di desktop,
-  h1 bawaan `PageHeaderMobile` di mobile. View dilarang me-render `<h1>` visible
-  berisi judul route yang sama (duplikasi breadcrumb).
-- Di bawah header, **halaman list** menampilkan **deskripsi**
-  `text-p-sm text-ink-gray-5` dari `route.<Name>.description` — key yang sama
-  dengan meta description yang diisi router. Halaman tanpa shell
-  (Login/Register/Setup) tetap memakai `<h1 class="text-2xl-semibold">` sebagai
-  judul satu-satunya.
-- **Action header: desktop berlabel, mobile icon-only.** Action utama dirender
-  dua kali dengan peran berbeda: `solid` + `icon-left` + `label` (teks visible)
-  di slot default — hanya tampil di cabang desktop — dan icon-only di slot
-  `#suffix` `AppPageHeader` (diteruskan ke suffix `PageHeaderMobile`):
-  `variant="ghost"` + prop `icon` (bukan `icon-left`), `label` hanya menjadi
-  `aria-label`. Jangan hanya menaruh action di slot default (hilang di mobile),
-  dan jangan tampilkan teks label di mobile — ruang header mobile diprioritaskan
-  untuk judul + navigasi.
+- Judul halaman visible **hanya** di header shell. `AppPageHeader` me-render
+  desktop:
+  `<h1 class="min-w-0"><span class="block select-none truncate text-lg-semibold text-ink-gray-9">…</span></h1>`
+  (pola header standar), dan `PageHeaderMobile` menangani judul mobile. View dilarang
+  me-render `<h1>` visible berisi judul route yang sama.
+- **Tidak ada breadcrumb visible di halaman list.** `pageTitleMap` hanya fallback
+  label judul bila route belum punya `route.<Name>.title`. Halaman detail boleh
+  menampilkan satu parent crumb `Parent / Title` lewat prop `parent`.
+- Urutan header desktop: nav group (search, back, forward) → judul → slot
+  `left`; aksi di sisi kanan.
+- **Tanpa paragraf deskripsi** di bawah header pada halaman list. Halaman tanpa
+  shell (Login/Register/Setup) tetap memakai `<h1 class="text-2xl-semibold">`
+  sebagai judul satu-satunya.
+- **Konten menempel di bawah header.** Container halaman list tidak memakai
+  `pt-*`; header list mulai tepat di bawah header shell. Jangan set
+  `meta.scroll = false` untuk memaksa footer ke bawah.
+- **Action header: desktop berlabel, mobile icon-only.** Urutan mengikuti
+  aksi header: `Export` (subtle) → `Filter` (subtle) → aksi utama
+  (`solid` + `icon-left` + `label`). Di slot `#suffix` `AppPageHeader` (mobile)
+  render versi icon-only: `variant="ghost"` + prop `icon` (bukan `icon-left`)
+  dan `label` yang menjadi `aria-label`. Jangan hanya menaruh action di slot
+  default (hilang di mobile), dan jangan tampilkan teks label di mobile.
+- Tombol icon-only wajib memakai prop `label`, bukan attr `aria-label`.
 
-## 2c. Detail pages & preview dialog
+## 2c. Detail page (langsung editable)
 
-Pola lengkap user: list → **dialog detail** (klik baris) → **halaman detail**
-(route anak, mis. `/users/:id`).
+Pola user: list → klik baris → **halaman detail yang langsung editable**. Tidak
+ada dialog preview read-only dan tidak ada toggle lihat/edit.
 
-- **Dialog detail = preview read-only.** Konten `<dl>` label–value dibungkus
-  `mx-auto w-full max-w-sm` (centered, menyusut mengikuti window). Baris detail
-  **tanpa divider** — pemisah cukup padding `py-2.5`. Footer hanya Close =
-  `subtle`. Aksi lanjut ("Detail lengkap") = tombol `ghost` di slot `#title`.
-- **Halaman detail = dua mode.** Container `mx-auto w-full max-w-2xl` (centered,
-  responsif). **Tanpa card wrapper** (`PanelCard`/border/bg) — konten langsung di
-  permukaan halaman. Mode lihat: blok header terpusat (avatar inisial lingkaran,
-  nama `text-2xl-semibold`, email, Badge appRole+status) lalu `<dl>` tanpa
-  divider. Mode edit: form lengkap di halaman (field sama dengan dialog edit +
-  reset password); masuk via tombol Edit header (`outline` desktop / ghost
-  icon-only mobile) atau deep-link `?mode=edit`. Tidak ada paragraf deskripsi.
-- **Navigasi induk tetap aktif di halaman anak.** `NavItem.activeNames` mencantumkan
-  nama route anak; `AppShell` menghitung aktif dari key maupun `activeNames`.
-  Breadcrumb anak memakai `parent` di `breadcrumbMap` + prop `title` shell
-  (nama entitas), `meta` route tetap `requiresAdmin` mengikuti halaman induk.
+- **Tanpa mode lihat/edit.** Field selalu kontrol aktif; perubahan tertahan di
+  form sampai `Save`. Tombol Save di header, `disabled` sampai form dirty.
+- **Header detail:**
+  - Kiri: nav group (search/back/forward) → parent crumb `Parent / Title`
+    (prop `parent` di `AppPageHeader`: `RouterLink` parent + `h1` current) →
+    status pill di slot `leading`.
+  - Kanan desktop: `Print` (subtle, icon-only), `View` dropdown (subtle),
+    `Actions` dropdown (subtle, ellipsis), lalu `Save` (solid).
+  - Mobile `#suffix`: satu dropdown ellipsis berisi semua aksi + `Save`
+    icon-only.
+  - `View` = toggle `Full width`/`Form width`. `Actions` = aksi nyata dokumen
+    (activate/deactivate, reset password, copy email/ID). Jangan render menu
+    kosong atau aksi palsu.
+- **Body:** container `mx-auto w-full max-w-[940px] px-3 sm:px-5`; section
+  dibungkus `divide-y divide-outline-gray-1`; tiap `FormSection` 2 kolom
+  (`items-start`, `[&>*]:min-w-0`). `Full width` menghapus `max-w` (dan padding
+  horizontal di mobile).
+- **Section Keamanan satu kolom:** input sandi `size="md" variant="outline"`,
+  checklist aturan, tombol reset `justify-self-start`.
+- **Navigasi induk tetap aktif di halaman anak.** `NavItem.activeNames`
+  mencantumkan nama route anak; `AppShell` menghitung aktif dari key maupun
+  `activeNames`. `meta` route tetap `requiresAdmin` mengikuti halaman induk.
 - **Field wajib bertanda `*`.** Prop `required` pada input me-render asterisk
   otomatis via `RequiredIndicator` frappe-ui — pasang di field yang wajib
-  (nama lengkap; email/username/password pada create), jangan hardcode `*` manual.
+  (nama lengkap; email/username/password pada create), jangan hardcode `*`.
+
+## 2d. Filter panel, chip, & export
+
+- **Filter panel = `Popover`** (pakai `Dialog` hanya bila memang
+  butuh modal): header `Filters` (`text-base-semibold`), body scrollable dengan
+  empty state `px-3 py-10 text-center text-p-sm text-ink-gray-4`, footer
+  `border-t p-3` berisi `Add a filter` (ghost) di kiri dan `Clear` + `Apply`
+  (solid) di kanan saat ada baris.
+- **Jebakan nested floating UI:** `Select`/`Combobox` di dalam `Popover`
+  di-portal ke `body`, jadi popover menganggap interaksi itu "outside" dan
+  menutup diri sebelum nilainya terpakai. Set `:dismissible="false"` lalu
+  sediakan jalur tutup eksplisit (tombol X, trigger, `Apply`, `Clear`). Kalau
+  butuh tutup saat klik luar, pilih `Dialog`.
+- **Panel membuka dalam keadaan kosong** (`No filters selected`), bukan dengan
+  baris default; `Add a filter` membuat baris pertama. Trigger menampilkan
+  jumlah filter aktif dan tooltip-nya.
+- **Chip filter aktif** tampil di baris terpisah di atas list (bukan di dalam
+  toolbar) sebagai `inline-flex` dengan tombol X ghost. Chip memakai label field
+  + label opsi (terlokalisasi), bukan nilai mentah API.
+- **Export = `Dialog`** dengan pilihan kolom (`Checkbox`), format (`Select`
+  CSV/JSON), dan tombol Export `solid`. Data di-generate client-side dari baris
+  yang diberikan — jangan tambah endpoint hanya untuk export.
+
+## 2e. Edit panel & form sections
+
+- **Panel edit** (`EditPanel`) = `aside` di desktop (`sticky top-0`, `border-s`,
+  lebar ~`28rem`, header judul/subjudul + prev/next + X, body `ScrollArea`,
+  footer sticky) dan `BottomSheet` di mobile. Satu jalur tutup: watcher `open`
+  meng-emit `close` untuk X, Escape, overlay, atau host yang mengosongkan
+  `open`.
+- **`FormSection`** mengelompokkan field: judul `text-base-medium`, deskripsi
+  `text-p-sm`, grid 1–3 kolom (`md:grid-cols-2`, `lg:grid-cols-3`).
+- Panel edit dan halaman detail memakai kontrol yang sama; jangan duplikasi
+  daftar field antar permukaan.
+
+## 2f. Tooltip
+
+- **Setiap kontrol ikon-only, kontrol ambigu, badge status, dan teks yang
+  ter-truncate punya tooltip penjelas.** Contoh: aksi header, badge app role,
+  status akun, daftar grup, tombol edit baris, prev/next dan nomor halaman,
+  trigger filter, reset password.
+- `<Button>` memakai prop **`tooltip`** — jangan bungkus manual. Elemen lain
+  dibungkus `<Tooltip :text="…">` dengan tepat satu child elemen.
+- Teks tooltip lewat i18n (`tooltip.*`), bukan string literal.
+- Tooltip **menjelaskan arti/konsekuensi** ("Akun ini diblokir dari masuk"),
+  bukan sekadar mengulang label yang sudah terlihat.
+- Tooltip tidak menggantikan a11y: kontrol ikon-only tetap wajib punya prop
+  `label` (menjadi `aria-label`).
 
 ## 3. Drift checklist (❌ → ✅)
 
@@ -408,22 +494,34 @@ Pola lengkap user: list → **dialog detail** (klik baris) → **halaman detail*
 | `triggerClass` / `popoverClass` (class-injection) | slot + hook `data-slot="…"` |
 | warna arbitrer `text-[#...]` padahal ada token | ramp (`text-ink-*`, `bg-surface-*`, `border-outline-*`) |
 | `` `lucide-${x}` `` (template literal) | literal string atau whitelist |
-| `ListFoot` terpisah dari `List` oleh `space-y-4` (pagination mengambang, ada ruang kosong) | bungkus `List` + `ListFoot` di **satu `<div>` polos**; foot `mt-1` |
-| per-page `Select` di toolbar | `PerPageSelect` di `ListFoot` kiri; paginasi kanan |
-| baris slot kosong di `ListToolbar` (gap phantom di bawah search) | `v-if="$slots.default"` pada baris slot |
-| `<h1>` visible mengulang judul breadcrumb | h1 sr-only di `AppPageHeader`; view tampilkan deskripsi `text-p-sm` |
+| `List` + paginator terpisah oleh `space-y-4` (pagination mengambang) | bungkus di **satu `<div>` polos** |
+| per-page `Select` di toolbar | `ListPaginator` menangani jumlah per halaman |
+| header list berupa blok abu-abu `rounded-t-6` | `ListHead` sticky transparan (`bg-surface-base`) |
+| `list-gap-*` > 0 pada `List` (header subgrid menyusut, `#` terpotong) | `list-gap-0`, verifikasi lebar track di DevTools |
+| kontrol ikon-only / status / teks ter-truncate tanpa tooltip | `Button` prop `tooltip`, elemen lain `<Tooltip :text>` dengan teks i18n |
+| `pt-*` di container halaman list (list header tidak menempel ke shell header) | tanpa padding atas; list header flush |
+| `meta.scroll = false` demi footer di bawah | container `min-h-[calc(100dvh-…)] flex flex-col`; scroll tetap `true` |
+| panel filter membuka dengan baris default | keadaan awal kosong (`No filters selected`) |
+| view me-render `<h1>` judul route lagi | judul hanya di `AppPageHeader` (h1 desktop + title mobile) |
 | halaman aktif paginasi `solid` dark / theme warna (`blue` dsb) | `subtle` gray + `data-state="active"` |
-| action header hanya di slot default (hilang di mobile) / label visible di mobile | desktop `solid` icon+label; mobile icon-only `ghost` via `#suffix` |
+| action header hanya di slot default (hilang di mobile) / label visible di mobile | desktop `Export` subtle → `Filter` subtle → primary `solid`; mobile icon-only `ghost` via `#suffix` |
+| `Select`/`Combobox` di dalam `Popover` default (panel menutup saat menu dibuka) | `:dismissible="false"` + close eksplisit (X/trigger/Apply/Clear), atau pakai `Dialog` |
+| filter/export/search di toolbar list | aksi di header halaman (§2b); search lewat command palette shell |
+| chip filter di dalam toolbar | baris chip terpisah di atas list |
 | komponen frappe dipakai tanpa import (mengandalkan registrasi global) | import eksplisit dari `frappe-ui` — tidak ada registrasi global di rc.2 |
 | submit `outline` / aksi sekunder `solid` (bobot tombol tidak konsisten) | submit/create `solid`; sekunder `outline`/`ghost`; dismiss preview `subtle` |
-| card wrapper (`PanelCard`) di halaman detail | konten langsung di container terpusat `max-w-*` |
-| divider `divide-y` pada daftar detail | baris padding saja (`py-2.5`) |
+| card wrapper (`PanelCard`) di halaman detail | konten langsung di container `max-w-[940px]` |
+| halaman detail dengan toggle lihat/edit atau dialog preview dulu | klik baris → halaman detail langsung editable |
+| section form bertumpuk tanpa pemisah | wrapper `divide-y divide-outline-gray-1` |
+| input `Password` `sm`/`subtle` di antara field `md`/`outline` | `size="md" variant="outline"` |
+| menu header kosong / aksi palsu | hanya aksi nyata (print, view, actions, save) |
 | label badge `appRole` nilai mentah (`admin`/`user`) | label terlokalisasi `roleAdmin`/`roleUser` |
 | nav item tidak aktif di halaman anak | `NavItem.activeNames` + helper `isNavActive` di shell |
 | `items-baseline` di sel list (teks melayang) | `items-center` |
 | sel `max-md:hidden` tapi `columns.base` masih menghitungnya (grid pecah di mobile) | jumlah track `base` = jumlah sel visible |
 | `px-3` manual di `ListHead`/`ListRow` | `list-row-px-3` di `<List>` |
 | loading list dengan card wrapper | `ListState` — Spinner `flex justify-center py-10` tanpa card |
+| empty state hanya teks tanpa aksi/deskripsi | `ListState`: ikon lingkaran + deskripsi + aksi create/clear |
 | `Card` / `ListView` / `Input` / `Autocomplete` (tidak ada di rc.2) | komponen yang memang ada — cek `types.ts` |
 
 ---
@@ -445,6 +543,10 @@ Pola lengkap user: list → **dialog detail** (klik baris) → **halaman detail*
 - Kontrak komponen: `frontend/node_modules/frappe-ui/src/components/<Name>/types.ts`
 - Kode acuan repo: `frontend/src/features/auth/views/LoginView.vue` (form +
   layout), `frontend/src/features/dashboard/views/DashboardView.vue` (panel +
-  badge), `frontend/src/app/AppShell.vue` (shell, sidebar, dropdown menu),
-  `frontend/src/features/account/views/UsersView.vue` + `frontend/src/shared/components/ListState.vue` (list kanonik).
+  badge),   `frontend/src/app/AppShell.vue` (shell, sidebar, dropdown menu),
+  `frontend/src/features/account/views/UsersView.vue` + `frontend/src/shared/components/ListState.vue` (list kanonik),
+  `frontend/src/shared/shell/search/SearchPalette.vue` (command palette),
+  `frontend/src/shared/components/{FilterDropdown,ExportDialog,EditPanel,FormSection}.vue`
+  (filter/export/panel edit), `frontend/src/features/account/views/UserDetailView.vue`
+  (detail page langsung editable).
 - Skill lain: `.claude/skills/wiring/SKILL.md`.
