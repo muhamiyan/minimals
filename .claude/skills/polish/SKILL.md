@@ -471,6 +471,145 @@ ada dialog preview read-only dan tidak ada toggle lihat/edit.
 - Tooltip tidak menggantikan a11y: kontrol ikon-only tetap wajib punya prop
   `label` (menjadi `aria-label`).
 
+## 2g. Kanon tambahan (tabel, grid, form, navigasi)
+
+Kanon berikut melengkapi pola di atas dan berlaku domain-umum — tidak terikat
+fitur, route, atau istilah domain tertentu. Saat diminta polish, ikuti style
+frappe-ui kanonik dan pola di skill ini; nama field/kolom pada contoh hanya
+ilustrasi.
+
+### Tabel, list, & scroll
+
+- **Tabel lebar = `ScrollArea orientation="both"` + `min-w-fit`.** Viewport
+  memakai satu scrollport (bukan `div.overflow-x-auto` native):
+  `<ScrollArea orientation="both">` dengan pembungkus `<div class="min-w-fit">`
+  (atau `-mx-3 min-w-fit` untuk baris ber-`list-row-px-3`). Scrollbar custom
+  frappe-ui, bisa digeser dua sumbu. Supaya hover baris tidak terpotong di
+  kiri: pindahkan padding horizontal ke `viewport-class` dan beri root
+  ScrollArea margin negatif senilai padding halaman (mis. `-mx-5` +
+  `viewport-class="px-5 pb-1"`, dalam `-mx-3 min-w-fit`, baris
+  `list-row-px-3`).
+- **List page tinggi penuh di atas paginator.** Di halaman list, `ScrollArea`
+  memakai `h-full min-h-0` di dalam area `flex-1` (container
+  `flex min-h-[calc(100dvh-...)] flex-col`), paginator `shrink-0` di bawah.
+  Scrollbar/area scroll tetap di bawah, tepat di atas pagination, walau baris
+  sedikit. Header list tetap `sticky top-0` di dalam scrollport.
+- **List halaman tidak resizable.** Header kanonik `ListHeaderCell` polos
+  (`relative` hanya dipakai saat ada handle), `list-gap-0 list-row-px-3`,
+  `row-height 48`, kolom tetap `base/md/lg`. Drag-resize hanya untuk tabel
+  laporan dan grid form.
+- **Tabel laporan resizable.** `ColumnResizeHandle` + `ColumnWidths`, header
+  sticky `bg-surface-base`, `row-height 40`, `list-gap-4 list-row-px-3`,
+  `tabular-nums`, `ScrollArea both` + `min-w-fit`; scroll view `flex-1`
+  sehingga scrollbar di atas pagination.
+- **Grid form resizable.** Wrapper `rounded-6 border border-outline-gray-1`,
+  `ScrollArea orientation="both"` + `min-w-fit`, `list-gap-2 list-row-px-0
+  text-base`, sel header `relative min-w-0 items-center self-stretch px-3
+  [&>span]:min-w-0`, sel baris `px-1 self-center`, `row-height 48`,
+  `divider="full"`, `FormLabel` label tabel (required) di atas wrapper. Width
+  per kolom via `ColumnWidths` per halaman.
+- **Kolom nominal butuh ruang.** Track kolom angka minimal
+  `minmax(8.5rem,1fr)` (tabel detail/laporan) atau `minmax(7.5rem,1fr)` (grid
+  form); box angka memakai `whitespace-nowrap overflow-hidden tabular-nums`
+  agar nominal tidak keluar kotak. Hindari `minmax(0,...)` pada kolom angka.
+- **Total tabel.** Jangan tampilkan total satu sisi saja. Bila ada total,
+  tampilkan pasangannya sebagai stack vertikal (label kecil `text-p-xs
+  text-ink-gray-5`, nominal `text-p-sm-medium text-ink-gray-8 tabular-nums`)
+  sejajar di bawah kolom angka masing-masing, di dalam area `min-w-fit` yang
+  ikut scroll. Bila tidak perlu, hilangkan total dari list.
+- **Tipografi judul list.** `shared/components/ListHead.vue` memasang
+  `text-sm-medium` pada sel header (13px/500, `text-ink-gray-5`);
+  `ListHeaderCellSort` tetap dipakai untuk kolom sortable resmi.
+- **Teks baris tidak semuanya bold.** Judul utama cukup
+  `<span class="truncate">` yang mewarisi warna row; kolom sekunder memakai
+  `truncate text-p-sm text-ink-gray-5`. Hindari
+  `text-base-medium text-ink-gray-8` di sel list.
+- **Label status berulang.** Jangan menambah label "normal" untuk setiap baris;
+  tampilkan penanda hanya untuk kondisi khusus (mis. warna warning pada nomor +
+  tooltip arti), baris biasa tampil tanpa label tambahan.
+- **Tabel detail memakai gaya input read-only** (lihat bawah), bukan span polos.
+
+### Sel editable vs readable
+
+- **Kotak read-only (disabled input):** `flex h-8 w-full min-w-0 items-center
+  rounded-4 border border-transparent bg-surface-gray-1 px-2.5 text-base
+  leading-tighter text-ink-gray-5`; angka `justify-end tabular-nums
+  whitespace-nowrap overflow-hidden`. Untuk penanda readable tambah
+  `transition-colors hover:bg-surface-gray-2`.
+- **Input editable dalam grid:** `TextInput`/`Select`/`Combobox`
+  `variant="ghost" size="md"` (tinggi 32px, latar transparan). Angka:
+  `type="text" inputmode="decimal"`, placeholder = nama kolom, sanitasi hanya
+  digit + satu titik, blokir huruf non-numeric, `select()` saat focus, rata
+  kanan `tabular-nums`.
+- **Nilai sisi/enum ditampilkan teks penuh** (terlokalisasi) di kotak
+  read-only, bukan badge singkatan berwarna.
+- **Detail read-only memakai komponen form create/edit** dalam keadaan
+  `disabled` (`FormControl`, `Select`, `DatePicker`, `FormLabel`) di dalam
+  `FormSection`, lengkap dengan tanda `*` untuk field yang wajib saat
+  create/edit. Hindari `<dl>`/card ringkasan.
+- **Label DatePicker wajib `FormLabel`** (13px `text-ink-gray-6`), bukan
+  `FieldLabel` manual di `div.space-y-1.5` (mewarisi 16px, tidak simetris).
+- **FormSection collapsible.** Section bertitle memakai `Accordion`
+  (`frappe-ui/experimental`) ? header jadi trigger dengan chevron, default
+  terbuka; section tanpa title / dengan `#actions` tetap header biasa.
+- **Panel samping kontekstual (bukan overlay).** Route memakai
+  `meta.scroll = false`, root `flex min-h-0 flex-1`: konten utama
+  `ScrollArea flex-1`, panel `aside w-[380px] shrink-0 border-s
+  border-outline-gray-1 bg-surface-base` (mobile boleh fixed full-screen).
+  Header panel `h-12` + tombol tutup; isi grup `Accordion` + `List` rows +
+  `Badge` ringkasan.
+- **Tooltip wajib import eksplisit.** `Tooltip` dari `frappe-ui` tidak global;
+  lupa import membuat `<tooltip>` mentah tanpa fungsi.
+
+### Form & konfirmasi
+
+- **Field turunan/read-only.** Nilai turunan ditampilkan read-only; hanya nilai
+  yang memang diinput user yang editable (`ghost md`, label required). Jangan
+  sediakan tambah/hapus manual untuk identifier yang diturunkan dari aturan
+  otomatis; `canSave` menunggu semua nilai wajib terisi.
+- **Mode ringkas vs rinci.** Mode ringkas menyembunyikan kolom turunan lanjutan
+  dan menormalkan nilai default; mode rinci menampilkan kolom turunan + detail
+  field terkait. Grid berpasangan default minimal 2 baris (`min-rows=2`).
+- **Grid entri berbasis pilihan awal.** Setelah pilihan awal dipilih, baris
+  muncul otomatis dengan referensi terisi (Combobox hanya untuk yang belum
+  terisi); input nilai ada di kolom yang sesuai dan terikat satu nilai;
+  field turunan read-only; footer total di bawah tabel.
+- **Ringkasan total berulang dihapus.** Bila validasi gagal saat simpan (mis.
+  tidak balance), tampilkan error toast yang menjelaskan, bukan mengunci tombol
+  tanpa pesan.
+- **Semua aksi simpan/posting punya dialog konfirmasi** (`dialog.confirm`)
+  memakai key i18n bersama untuk konfirmasi simpan/post (bukan string literal);
+  tombol konfirmasi = label aksi. Aksi hapus/void tetap memakai dialog
+  danger/confirm masing-masing.
+- **Hint field:** "hint di dalam" = `placeholder` input; hint di bawah = prop
+  `description`; penjelasan panjang = `FieldTooltip`. Hindari duplikasi teks
+  yang sama di tooltip + description sekaligus.
+
+### Laporan, filter, & navigasi
+
+- **Filter segmented = `TabButtons`** (tipe field `tabs` pada filter laporan),
+  ditempatkan **pertama** sebelum filter dasar (mis. basis laporan), di
+  desktop dan sheet filter mobile. Chip filter memakai label opsi
+  terlokalisasi.
+- **Filter laporan lain tetap pill Select**, tanggal pakai
+  `DatePicker`/`DateRangePicker`; chip filter aktif menampilkan label
+  terlokalisasi.
+- **Navigasi berkelompok (group).** Group adalah item `NavItem` dengan
+  `children`; header group berupa tombol `h-7 w-full rounded-4 px-2
+  hover:bg-surface-gray-2` berisi ikon group + label normal (`text-sm
+  leading-tighter text-ink-gray-6`) + chevron. **Submenu tanpa ikon**, selebar
+  item, teks sejajar judul group (`SidebarItem class="[&>a]:pl-6"` desktop,
+  `ps-7` mobile). Filter role rekursif: child admin disaring, group kosong
+  disembunyikan. Group laporan tetap group terpisah dari group operasional bila
+  diminta.
+- **Indikator nilai.** Nilai dapat diikuti penanda arah/status terlokalisasi
+  sesuai konfigurasi; kolom nilai cukup lebar (`w-40` utuh), `tabular-nums`.
+- **Checkbox/Switch vertikal.** Bila diminta label di atas kontrol: Checkbox
+  `class="[&>div]:flex-col-reverse [&>div]:items-start [&>div]:gap-1"` (label
+  atas, kotak bawah); Switch `class="[&>div]:flex-col [&>div]:items-start
+  [&>div]:justify-start [&>div]:gap-y-1.5"`. Grup toggle sebaris memakai
+  `flex flex-wrap items-start gap-6` atau grid 2 kolom untuk tiap kontrol.
+
 ## 3. Drift checklist (❌ → ✅)
 
 | ❌ Anti-pattern | ✅ Kanon |
@@ -522,6 +661,23 @@ ada dialog preview read-only dan tidak ada toggle lihat/edit.
 | `px-3` manual di `ListHead`/`ListRow` | `list-row-px-3` di `<List>` |
 | loading list dengan card wrapper | `ListState` — Spinner `flex justify-center py-10` tanpa card |
 | empty state hanya teks tanpa aksi/deskripsi | `ListState`: ikon lingkaran + deskripsi + aksi create/clear |
+| tabel lebar pakai `div.overflow-x-auto` native / scrollbar tidak terlihat | `ScrollArea orientation="both"` + `min-w-fit`; list page `h-full min-h-0` agar scrollbar di atas paginator |
+| list halaman diberi drag-resize | list tetap header polos non-resizable; resizable hanya laporan & grid form |
+| total hanya satu sisi/kolom di list | hilangkan total list, atau tampilkan pasangannya vertikal di bawah kolom masing-masing |
+| sel list pakai `text-base-medium text-ink-gray-8` | judul `<span class="truncate">`, kolom sekunder `text-p-sm text-ink-gray-5` |
+| nilai read-only tabel berupa span polos | kotak disabled-input `h-8 rounded-4 bg-surface-gray-1 text-ink-gray-5`, hover `bg-surface-gray-2` |
+| input angka grid `type="number"` tanpa sanitasi | `type="text" inputmode="decimal"`, sanitize digit/titik, right align `tabular-nums` |
+| nilai enum/sisi ber-badge singkatan berwarna di grid | teks penuh terlokalisasi di kotak read-only |
+| kolom nominal `minmax(0,...)` / teks meluber | track min width + `whitespace-nowrap overflow-hidden tabular-nums` |
+| `FormSection` statis / judul tidak bisa ditutup | `Accordion` collapsible default terbuka untuk section bertitle |
+| detail read-only memakai `<dl>`/card ringkasan | komponen form create/edit `disabled` + `FormSection` + bintang required |
+| label DatePicker pakai `FieldLabel` manual | `FormLabel` frappe-ui (13px) |
+| field turunan/variabel selalu tampil / nama bisa diedit | tampil hanya jika dipakai aturan; nama read-only, nilai wajib, tanpa add/remove |
+| simpan/posting tanpa konfirmasi | `dialog.confirm` dengan key i18n konfirmasi simpan/post bersama |
+| periodicity report berupa `Select` dan di bawah Based On | `TabButtons` segments, tampil pertama, mobile ikut |
+| submenu sidebar memakai ikon / group tanpa ikon | ikon hanya di header group; child tanpa ikon + indent |
+| panel kontekstual sebagai overlay/Teleport | side panel dalam layout halaman (`meta.scroll=false`, `ScrollArea flex-1` + `aside`) |
+| checkbox/switch horizontal saat diminta vertikal | Checkbox `[&>div]:flex-col-reverse ...`, Switch `[&>div]:flex-col ...` (label di atas) |
 | `Card` / `ListView` / `Input` / `Autocomplete` (tidak ada di rc.2) | komponen yang memang ada — cek `types.ts` |
 
 ---
