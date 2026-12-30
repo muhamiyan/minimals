@@ -1,152 +1,51 @@
 # Minimals
 
-Untuk tim kecil dengan cPanel/VPS seadanya: satu service, satu database, satu
-container di belakang Caddy. Tanpa gateway, tanpa microservice, tanpa platform
-tambahan — clone, isi `SECRET_KEY`, jalankan wizard, selesai. "Minimals"
-hanyalah default; di production, brand-nya milikmu.
+> Aplikasi web kecil yang bisa dimiliki dan dijalankan sendiri, untuk tim kecil dengan cPanel/VPS seadanya.
 
-**Status: open alpha** — dipakai sungguhan, tapi skema & kontrak masih bisa
-berubah; kompatibilitas antar versi belum dijanjikan.
+Minimals adalah titik awal aplikasi web yang siap dipakai: sudah ada login & pendaftaran,
+manajemen pengguna dan peran, kunci API, serta identitas/brand milik sendiri. Satu service,
+satu database, satu container — tanpa gateway, microservice, atau platform tambahan. "Minimals"
+hanyalah nama default; di production, brand-nya milikmu.
 
-| | |
-|---|---|
-| **Backend** | Flask 3 · SQLAlchemy 2 · Pydantic 2 · Flask-Login · Alembic · waitress |
-| **Frontend** | Vue 3 · Vite · Pinia · frappe-ui · Tailwind (TS strict) |
-| **Database** | SQLite · MariaDB/MySQL · PostgreSQL |
-| **Deploy** | Docker (non-root) + Caddy (TLS) · cPanel/Passenger |
+**Status: open alpha** — dipakai sungguhan, tapi skema dan kontrak masih bisa berubah.
 
-## Highlights
+## Fitur
 
-- **White-label & SEO** — brand (nama, tagline, deskripsi, site URL, bahasa)
-  diatur sekali di wizard; logo diganti admin dari Pengaturan. Semuanya
-  di-inject server-side ke `<title>`/meta/robots/Open Graph, plus label SPA &
-  judul/meta description per halaman. Default seluruh stack "Minimals".
-- **Auth lengkap** — session + API key, role admin/member, dan **registration
-  gate**: admin bisa menutup/membuka pendaftaran lewat API, efektif tanpa
-  restart, untuk deployment invite-only.
-- **First-run wizard** — pilih database (SQLite/MySQL/PostgreSQL), tes
-  koneksi, brand, lalu buat administrator. Hanya menerima klien loopback.
-- **Keamanan aktif by default** — CSRF, rate limit, CSP/HSTS, audit log,
-  password scrypt.
-- **SPA Vue 3 di-serve Flask** — tanpa web server terpisah untuk frontend;
-  Docker image non-root.
+- **Login & akun** — pendaftaran, masuk, ganti kata sandi, dan sesi login; pendaftaran bisa
+  ditutup kapan saja oleh admin untuk deployment invite-only.
+- **Pengguna & peran** — admin bisa menambah, mengubah, dan menghapus pengguna serta mengatur
+  perannya; pengguna bisa mengatur kata sandi dan susunan menu sendiri.
+- **Kunci API** — pengguna bisa membuat dan mencabut kunci API untuk membaca data lewat API.
+- **Brand milik sendiri** — nama, tagline, deskripsi, situs, dan bahasa diatur sekali saat setup;
+  logo diunggah dari Pengaturan. Semuanya otomatis dipakai di judul halaman, deskripsi, favicon,
+  dan tampilan saat tautan dibagikan.
+- **Setup pertama yang membimbing** — pilih database, uji koneksi, isi brand & bahasa, lalu buat
+  akun administrator. Hanya bisa dijalankan dari server sendiri.
+- **Dua bahasa** — antarmuka tersedia dalam Bahasa Inggris dan Indonesia.
 
-## Quick Start
+## Cara Pakai
 
-```bash
-uv sync
-cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"   # → SECRET_KEY
-```
+1. Siapkan `.env` dengan `SECRET_KEY` (minimal 32 karakter, acak).
+2. Jalankan aplikasi, lalu buka `http://127.0.0.1:8000/setup` dari server (atau lewat SSH tunnel
+   `ssh -L 8000:localhost:8000 server`).
+3. Ikuti wizard: pilih database, isi brand & bahasa, lalu buat akun administrator.
+4. Selesai — masuk dengan akun admin yang baru dibuat, dan ganti logo dari Pengaturan bila perlu.
 
-`SECRET_KEY` wajib ≥32 karakter; placeholder ditolak dan app refuse boot.
-SQLite default ada di `data/app.db` (git-ignored).
+Untuk deploy ke cPanel, VPS, Docker, atau setup lewat terminal, lihat panduan di [`docs/`](docs/).
 
-```bash
-uv run python -m app.run                        # waitress di :8000
-MIGRATE_ON_BOOT=true uv run python -m app.run    # migration dulu
-```
+## Dokumentasi
 
-Dev lokal via HTTP biasa: set `FORCE_HTTPS=false` — default `.env.example`
-`true`, dan tanpa TLS proxy akan loop redirect.
+Detail teknis, arsitektur, konvensi kode, deployment, dan keamanan ada di:
 
-## First-run Setup
+- [`AGENTS.md`](AGENTS.md) — arsitektur, konvensi, dan panduan pengembangan
+- [`docs/deploy-cpanel.md`](docs/deploy-cpanel.md) — deploy ke cPanel
+- [`docs/setup-cli.md`](docs/setup-cli.md) — setup pertama lewat terminal
+- [`framework/README.md`](framework/README.md) — lapisan bersama
 
-Sampai setup selesai, SPA mengarahkan semua navigasi ke `/setup`. Wizard
-(loopback-only — buka dari server atau SSH tunnel
-`ssh -L 8000:localhost:8000 server` → `http://127.0.0.1:8000/setup`) menulis
-`DATABASE_URL` ke `.env`, memigrasi target, membuat admin, dan menyimpan brand
-+ bahasa. Kalau database target beda dari engine aktif, respons meminta
-restart.
+## Kontribusi
 
-## White-label & SEO
+Selama open alpha, kontribusi hanya untuk perbaikan bug.
 
-Brand disimpan di tabel `settings` dan di-inject server-side tiap request
-`index.html` — crawler tidak perlu menjalankan JS. `robots.txt` dan
-`sitemap.xml` mengikuti brand; canonical/`og:url` hanya muncul setelah **Site
-URL** diisi (tidak pernah dari header `Host`).
-
-- Env: `SEO_INDEXABLE=false` → `noindex` + robots disallow; `APP_LANG` →
-  fallback bahasa (`en` default). Preferensi pengunjung di cookie
-  `minimals-lang`.
-- Logo (admin saja) diunggah dari **Pengaturan → Aplikasi → Brand**; dipakai
-  di sidebar, halaman masuk, favicon, dan `og:image` (saat Site URL diisi).
-  Sebelum diunggah, logo dipotong persegi di klien (geser + zoom, output PNG
-  ≤512px). Hanya URL `/uploads/*` hasil upload aplikasi yang diterima, dan file
-  lama dihapus saat logo diganti atau dikosongkan.
-- DB lama yang dibuat **sebelum** fitur ini tidak otomatis punya tabel
-  `settings` — recreate DB, atau buat manual
-  (`id CHAR(36) PK, key VARCHAR(64) UNIQUE, value TEXT DEFAULT ''`).
-
-## Development
-
-```bash
-uv run pytest
-uv run ruff check .
-
-cd frontend && yarn install
-yarn dev                     # Vite :5173, proxy /api → :8000
-yarn build                   # → app/static/frontend/
-yarn typecheck
-```
-
-## Production (cPanel/VPS + Caddy)
-
-1. `cd frontend && yarn install && yarn build`
-2. `.env` dengan `SECRET_KEY` asli + `DATABASE_URL`
-3. Arahkan Caddy (`deploy/Caddyfile`) ke `localhost:8000`
-4. `TRUSTED_PROXY=true` (hanya di belakang proxy) — `FORCE_HTTPS=true`
-   (default) asalkan Caddy kirim `X-Forwarded-Proto`
-5. `uv run python -m app.run`
-
-Shared hosting cPanel (Passenger, tanpa container) punya jalur sendiri — lihat
-[`docs/deploy-cpanel.md`](docs/deploy-cpanel.md).
-
-## Docker
-
-```bash
-docker compose -f deploy/docker-compose.yml up --build
-```
-
-Jalankan dari root repo: `context`, `env_file`, dan volume di compose
-di-resolve relatif terhadap `deploy/`.
-
-Bind `127.0.0.1:8000` (Caddy di depan), `MIGRATE_ON_BOOT=true` sudah
-diset. Kalau SQLite dipakai dan host volume `./data` tak writable oleh
-container, jalankan `sudo chown -R 10001:10001 data` (uid `appuser`).
-Database dari dalam container tidak persist — set `DATABASE_URL` di `.env`.
-
-## Architecture
-
-Satu service dengan domain berlapis (`api → dto → services → repositories →
-models → presenters`); commit hanya di service; response camelCase, error
-`{"message": "<snake_case_key>"}`. Detail & konvensi lengkap:
-[`AGENTS.md`](AGENTS.md), [`framework/README.md`](framework/README.md).
-
-## Security notes
-
-Baca sebelum eksposur internet:
-
-- `/uploads/*` diserve **tanpa autentikasi** — jangan simpan file sensitif di
-  `app/static/uploads/`
-- `POST /api/v1/auth/register` terbuka (mode default `open`) dan langsung
-  login. Tutup via `PUT /api/v1/auth/registration` (admin) untuk deployment
-  invite-only
-- `/api/v1/setup/status` dan `/health` publik. Status setup hanya mengekspos
-  `setupRequired` + `reason` (bocoran terbatas: instance belum dikonfigurasi);
-  detail engine/URL database ter-mask hanya untuk klien loopback. `/health`
-  mengekspos metrik agregat
-- API key hanya mengautentikasi request read; mutasi tetap butuh CSRF session
-- Rate limit per IP efektif, hanya route API; set `RATE_LIMIT_STORAGE_URL`
-  (mis. `redis://…`) untuk multi-worker
-- `TRUSTED_PROXY=true` hanya di belakang proxy: rewrite `X-Forwarded-*` cuma
-  dipercaya dari peer private/loopback
-
-## Contributing
-
-Selama open alpha, kontribusi hanya untuk **perbaikan bug** — issue maupun PR
-fix diterima. Fitur baru tidak diterima.
-
-## License
+## Lisensi
 
 [MIT](LICENSE) — © 2026 Apriliansyah Idris.
