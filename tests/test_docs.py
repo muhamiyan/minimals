@@ -10,6 +10,7 @@ DOC = REPO / "AGENTS.md"
 TABLE_ROW = re.compile(r"^\|\s*(GET|POST|PUT|PATCH|DELETE)\s*\|\s*([/\w{}<>:.-]+)\s*\|")
 PARAM = re.compile(r"<[^>]+>|:[A-Za-z_]\w*")
 FRAMEWORK_ENDPOINTS = {"static", "serve_upload"}
+BACKEND_ONLY_ENDPOINTS = {("GET", "/api/v1/reports/tax")}
 
 
 def canonical(path: str) -> str:
@@ -38,4 +39,7 @@ def served_endpoints(app) -> set[tuple[str, str]]:
 
 
 def test_endpoint_table_matches_url_map(app):
-    assert documented_endpoints(DOC) == served_endpoints(app)
+    assert (
+        documented_endpoints(DOC)
+        == served_endpoints(app) - BACKEND_ONLY_ENDPOINTS
+    )

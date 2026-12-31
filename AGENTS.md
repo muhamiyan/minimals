@@ -1,21 +1,25 @@
 # AGENTS.md
 
-Guidance untuk agent saat bekerja di project **minimals**.
+Guidance untuk agent saat bekerja di project **accounting** (nama paket/CLI internal: `minimals`).
 
-> **Project ini berbeda dari root repo `cells`.** `minimals` adalah Flask app
+> **Project ini berbeda dari root repo `cells`.** Ini adalah Flask app
 > **single-service** mandiri: punya `app/` + `framework/` sendiri, tidak ada
 > `core/`, tidak ada `sdk/`, tidak ada entry-point discovery, tidak ada gateway.
 > CLAUDE.md di root `cells/` tidak berlaku di sini — dokumen ini yang governs.
 
 ## Project Overview
 
-**Minimals** — production-ready Flask app untuk cPanel/VPS di belakang Caddy,
-dengan Vue 3 SPA (frappe-ui) yang di-serve oleh Flask sendiri.
+**Accounting** — production-ready aplikasi akuntansi Flask untuk cPanel/VPS di
+belakang Caddy, dengan Vue 3 SPA (frappe-ui) yang di-serve oleh Flask sendiri.
+Brand default `Accounting` didefinisikan di `app/infra/seo.py`,
+`app/infra/setup_dto.py`, `app/cli.py`, `frontend/src/shared/brand.ts`, dan
+fallback `frontend/index.html`; brand production selalu bisa ditimpa dari
+Pengaturan/Setup.
 
 | Path | Role |
 |---|---|
 | `framework/` | Shared, service-agnostic: base classes, API utils, exceptions, extensions, infra, logging, RBAC helpers |
-| `app/` | Service ini: `auth` + `account` domain, `infra` cross-domain, migrations, config, entry point |
+| `app/` | Domain akuntansi: `auth`, `account`, `company`, `coa`, `templates`, `transactions`, `reports`; `infra` cross-domain; migrations, config, entry point |
 | `frontend/` | Vue 3 + Vite + Pinia + frappe-ui SPA. Build output → `app/static/frontend/` |
 | `tests/` | pytest, 1 file per concern + `conftest.py` |
 | `frappe-ui/` | Checkout sibling dari upstream (git-ignored, `.git` sendiri). **Bukan** dependency yang di-resolve build — `frontend/` ambil `frappe-ui@1.0.0-rc.2` dari npm. Referensi baca saja. **Jangan diedit.** |
@@ -51,6 +55,17 @@ Local HTTP dev wajib `FORCE_HTTPS=false`. Default **kode** `false`, tapi
 
 ### Domain-first layout
 
+| Domain | Backend | Frontend | Tanggung jawab |
+|---|---|---|---|
+| Auth | `app/auth` | `features/auth` | Register, login, logout, ganti password, sesi |
+| Account | `app/account` | `features/account` | Pengguna, role, kunci API, preferensi menu |
+| Company | `app/company` | `features/settings` | Profil perusahaan, bridge akun, periode & closing fiskal |
+| COA | `app/coa` | `features/coa` | Bagan akun, hierarki, saldo, seed Balaka/ERPNext |
+| Templates | `app/templates` | `features/templates`, `features/import` | Template jurnal, seed template, Import Wizard |
+| Transactions | `app/transactions` | `features/transactions`, `features/print` | Transaksi, jurnal, GL, jurnal manual, cetak |
+| Reports | `app/reports` | `features/reports` | General ledger, laba rugi, neraca, neraca saldo |
+| Infra | `app/infra` | `app/`, `shared/` | Setup, brand/SEO, CSRF, audit, rate limit, API key, read API |
+
 Tiap domain di `app/<domain>/`:
 
 | File | Isi |
@@ -68,7 +83,8 @@ yang sama (`account/api_key_api.py` → `account_api_key_bp`). Semuanya tetap
 sebagai `api` di layering.
 
 `app/infra/` = cross-domain: health, CSRF, roles, audit, rate limit, security,
-setup wizard, read API, API-key auth, db bootstrap.
+setup wizard, brand/SEO, read API, API-key auth, db bootstrap, Import Wizard
+orchestration (`import_service.py`, `import_wizard.py`).
 
 Layered order — dependency hanya ke bawah:
 `api → dto → services → repositories → models → presenters`
@@ -208,7 +224,6 @@ Tidak ada CLI generator di project ini (berbeda dengan root `cells`).
 | GET | /api/v1/journals/manual/:id | Fetch manual journal (session) |
 | PATCH | /api/v1/journals/manual/:id | Update manual journal DRAFT (session) |
 | POST | /api/v1/journals/manual/:id/post | Post manual journal (session) |
-| GET | /api/v1/reports/tax | PPN output/input report (admin) |
 | GET | /api/v1/reports/general-ledger | Detailed general ledger with opening/entries/closing (admin) |
 | GET | /api/v1/reports/general-ledger/options | General ledger ref type/name filter options (admin) |
 | GET | /api/v1/reports/profit-loss-statement | Multi-period profit & loss statement (admin) |
@@ -410,7 +425,7 @@ Vue 3 + Vite + Pinia + frappe-ui (`1.0.0-rc.2`), TypeScript strict.
 ```
 src/
   app/       AppShell (komposisi shared/shell), i18n.ts + locales/{en,id}.json, navigation, menuStore
-  features/  <feature>/{routes.ts, store.ts, views/*.vue} — auth, setup, dashboard
+  features/  <feature>/{routes.ts, store.ts, views/*.vue} — auth, setup, dashboard, account, settings, coa, templates, import, transactions, reports, print, search
   shared/    shell/{AppPageHeader, ShellSidebar, MobileBottomNav, MobileMenuSheet} — shell reusable;
              api/{client.ts, errors.ts, index.ts} — SATU-SATUNYA axios instance
   router/    index.ts + guard.ts + meta.d.ts
@@ -543,8 +558,9 @@ Ini gotcha paling sering terlewat.
 14. **Brand/SEO** — `<title>`, meta description, robots, canonical, OG,
     favicon, dan `og:image` logo di `index.html` di-inject server-side
     (`app/infra/seo.py` → `_apply_seo`); sumber kebenaran = tabel `settings`.
-    `<title>` di `frontend/index.html` hanya fallback dev. SPA membaca
-    `window.brand`; `seo` tidak pernah jadi window global.
+    Brand default `Accounting`. `<title>` di `frontend/index.html` hanya
+    fallback dev. SPA membaca `window.brand`; `seo` tidak pernah jadi window
+    global.
 
 ## Deployment
 
