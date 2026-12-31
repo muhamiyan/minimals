@@ -1,1 +1,1 @@
-"""Minimals app package."""
+"""Accounting app package."""

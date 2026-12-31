@@ -1,4 +1,4 @@
-"""Alembic environment for Minimals."""
+"""Alembic environment for Accounting."""
 from __future__ import annotations
 
 import os

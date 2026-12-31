@@ -154,7 +154,6 @@
       "phoneDesc": "Nomor telepon perusahaan yang tampil di dokumen.",
       "email": "Email",
       "emailDesc": "Email perusahaan yang tampil di dokumen.",
-      "nitkuDesc": "Nomor identitas unik untuk pelaporan pajak. Contoh: 1234567890",
       "optional": "Opsional",
       "industry": "Bidang Usaha",
       "industryDesc": "Menentukan cakupan onboarding",

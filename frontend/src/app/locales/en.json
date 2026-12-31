@@ -154,7 +154,6 @@
       "phoneDesc": "Company phone number shown on documents.",
       "email": "Email",
       "emailDesc": "Company email address shown on documents.",
-      "nitkuDesc": "Unique identity number for tax reporting. Example: 1234567890",
       "optional": "Optional",
       "industry": "Industry",
       "industryDesc": "Determines onboarding scope",

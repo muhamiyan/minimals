@@ -1,4 +1,4 @@
-"""Application configuration for Minimals."""
+"""Application configuration for Accounting."""
 from __future__ import annotations
 
 import os

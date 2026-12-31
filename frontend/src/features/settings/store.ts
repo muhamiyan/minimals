@@ -12,7 +12,6 @@ export interface CompanyConfig {
   address: string | null
   phone: string | null
   email: string | null
-  nitku: string | null
   fiscalYearStartMonth: number
   fiscalYearRequired: boolean
   currencyCode: string

@@ -1,4 +1,4 @@
-"""Server entry point for Minimals."""
+"""Server entry point for Accounting."""
 from __future__ import annotations
 
 import os

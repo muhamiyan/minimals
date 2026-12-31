@@ -1,4 +1,4 @@
-"""Application factory for Minimals."""
+"""Application factory for Accounting."""
 from __future__ import annotations
 
 import os

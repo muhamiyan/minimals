@@ -1,6 +1,6 @@
 # Framework
 
-Shared building blocks for the Minimals Flask app: base classes, API
+Shared building blocks for the Accounting Flask app: base classes, API
 utilities, exceptions, and infrastructure helpers.
 
 ## Modules
