@@ -1,4 +1,4 @@
-# Caddyfile for Minimals — reverse proxy + TLS
+# Caddyfile for Accounting — reverse proxy + TLS
 # Replace example.com with your domain
 
 example.com {

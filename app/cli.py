@@ -64,7 +64,7 @@ def _prompt_admin() -> AdminCreateIn:
 
 
 def _prompt_brand() -> BrandIn:
-    name = click.prompt("Brand name", default="Minimals")
+    name = click.prompt("Brand name", default="Accounting")
     tagline = click.prompt("Tagline (blank = none)", default="")
     description = click.prompt("Description (blank = none)", default="")
     while True:
@@ -119,7 +119,7 @@ def _run_setup() -> None:
 
 @click.group()
 def cli() -> None:
-    """Minimals management commands."""
+    """Accounting management commands."""
 
 
 @cli.command("setup")

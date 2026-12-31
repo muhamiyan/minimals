@@ -1,7 +1,7 @@
 [project]
 name = "minimals"
 version = "0.1.0"
-description = "Minimals — production-ready Flask app for cPanel/VPS with Caddy"
+description = "Accounting — production-ready Flask app for cPanel/VPS with Caddy"
 requires-python = ">=3.11"
 dependencies = [
     "flask>=3.0.0",

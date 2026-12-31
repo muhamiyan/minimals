@@ -6,7 +6,7 @@ MINIMAL_INDEX = """<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Minimals</title>
+    <title>Accounting</title>
   </head>
   <body>
     <div id="app"></div>
@@ -49,7 +49,7 @@ def test_index_response_is_no_cache(app, tmp_path):
         html, status, headers = spa._serve_index(str(tmp_path), None)
 
     assert status == 200
-    assert "Minimals" in html
+    assert "Accounting" in html
     assert headers["Cache-Control"] == "no-cache"
 
 
