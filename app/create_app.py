@@ -97,9 +97,26 @@ def create_app() -> Flask:
 
         from app.account.models import ApiKey, UserPreference  # noqa: F401
         from app.auth.models import Role, User, user_roles  # noqa: F401
+        from app.coa.models import ChartOfAccount  # noqa: F401
+        from app.company.models import CompanyConfig, FiscalPeriod  # noqa: F401
         from app.infra.audit import AuditLog  # noqa: F401
         from app.infra.models import AppSetting  # noqa: F401
         from app.infra.roles import ensure_member_role
+        from app.tax.models import TaxTransactionDetail  # noqa: F401
+        from app.templates.models import (  # noqa: F401
+            JournalTemplate,
+            JournalTemplateLine,
+            JournalTemplateTag,
+            UserTemplatePreference,
+        )
+        from app.transactions.models import (  # noqa: F401
+            DraftTransaction,
+            JournalEntry,
+            Transaction,
+            TransactionAccountMapping,
+            TransactionSequence,
+            TransactionVariable,
+        )
 
         ensure_member_role()
 
@@ -107,14 +124,21 @@ def create_app() -> Flask:
         from app.account.api_key_api import bp as account_api_key_bp
         from app.account.preference_api import bp as account_preference_bp
         from app.auth import bp as auth_bp
+        from app.coa import bp as coa_bp
+        from app.company import bp as company_bp
         from app.infra.api import bp as app_api_bp
         from app.infra.brand_api import bp as brand_bp
         from app.infra.csrf import bp as csrf_bp
         from app.infra.health import bp as health_bp
+        from app.infra.import_wizard import bp as imports_bp
         from app.infra.seo import bp as seo_bp
         from app.infra.seo import index_context
         from app.infra.setup import bp as setup_bp
         from app.infra.uploads import bp as uploads_bp
+        from app.reports import bp as gl_reports_bp
+        from app.tax import bp as tax_reports_bp
+        from app.templates import bp as templates_bp
+        from app.transactions import journal_bp, transaction_bp
 
         app.register_blueprint(health_bp)
         app.register_blueprint(csrf_bp)
@@ -126,7 +150,15 @@ def create_app() -> Flask:
         app.register_blueprint(account_preference_bp)
         app.register_blueprint(app_api_bp)
         app.register_blueprint(uploads_bp)
+        app.register_blueprint(imports_bp)
         app.register_blueprint(brand_bp)
+        app.register_blueprint(coa_bp)
+        app.register_blueprint(templates_bp)
+        app.register_blueprint(company_bp)
+        app.register_blueprint(transaction_bp)
+        app.register_blueprint(journal_bp)
+        app.register_blueprint(tax_reports_bp)
+        app.register_blueprint(gl_reports_bp)
 
         register_spa(
             app,

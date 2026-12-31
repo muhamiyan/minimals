@@ -8,6 +8,8 @@ from flask import Blueprint, current_app, has_request_context, request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.company.date_format import get_date_format
+from app.company.money import get_money_config
 from app.infra.models import AppSetting
 from framework.exceptions import ValidationFailed
 from framework.extensions import db
@@ -166,7 +168,8 @@ def index_context() -> dict:
 
     ``seo`` is consumed server-side (``_apply_seo``) and never becomes a
     window global; everything else lands on a window global
-    (``window.brand``, ``window.appLang``).
+    (``window.brand``, ``window.appLang``, ``window.moneyConfig``,
+    ``window.dateFormat``).
     """
     brand = get_brand()
     description = brand.get("description") or brand.get("tagline") or ""
@@ -182,7 +185,13 @@ def index_context() -> dict:
         # Open Graph needs an absolute URL; skip the image without a site URL.
         "image": _absolute_upload(logo, canonical),
     }
-    return {"brand": brand, "seo": seo, "appLang": get_app_lang()}
+    return {
+        "brand": brand,
+        "seo": seo,
+        "appLang": get_app_lang(),
+        "moneyConfig": get_money_config().to_dict(),
+        "dateFormat": get_date_format(),
+    }
 
 
 @bp.get("/robots.txt")

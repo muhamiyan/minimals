@@ -77,6 +77,12 @@ def test_robots_txt_disallows_everything_when_noindex(client, app):
     assert "Sitemap:" not in body
 
 
+def test_index_context_includes_date_format(app):
+    with app.app_context():
+        with app.test_request_context("/"):
+            assert index_context()["dateFormat"] == "dd-mm-yyyy"
+
+
 def test_host_header_does_not_leak_into_seo(app, client):
     with app.app_context():
         save_brand(db.session, {"name": "Acme", "siteUrl": ""})

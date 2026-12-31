@@ -27,6 +27,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 def money_str(value: Decimal) -> str:
     """Render a Decimal without trailing zeros (``1000.00`` → ``1000``)."""
+    if value == 0:
+        value = abs(value)
     text = format(value, "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")

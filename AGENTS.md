@@ -161,11 +161,69 @@ Tidak ada CLI generator di project ini (berbeda dengan root `cells`).
 | DELETE | /api/v1/account/api-keys/:id | Revoke API key (session) |
 | GET | /api/v1/account/menu-preferences | Menu order/visibility (session) |
 | PUT | /api/v1/account/menu-preferences | Save menu order/visibility (session) |
+| GET | /api/v1/coa/accounts | List accounts, paginated (session) |
+| POST | /api/v1/coa/accounts | Create account (admin) |
+| GET | /api/v1/coa/accounts/:id | Fetch one account (session) |
+| PATCH | /api/v1/coa/accounts/:id | Update account (admin) |
+| DELETE | /api/v1/coa/accounts/:id | Delete account (admin) |
+| GET | /api/v1/coa/accounts/tree | Account tree with balances (session) |
+| GET | /api/v1/coa/accounts/next-code | Next unused child account code (session) |
+| GET | /api/v1/coa/accounts/defaults/status | Whether default COA can be applied (admin) |
+| POST | /api/v1/coa/accounts/defaults/apply | Apply default Indonesian COA + system templates (admin) |
+| GET | /api/v1/company | Company config (admin) |
+| GET | /api/v1/company/print-profile | Company print header profile (session) |
+| GET | /api/v1/company/fiscal-settings | Fiscal year required flag + period options (session) |
+| PATCH | /api/v1/company | Update company config + bridge accounts (admin) |
+| GET | /api/v1/company/fiscal-periods | List fiscal periods (admin) |
+| POST | /api/v1/company/fiscal-periods | Create fiscal period (admin) |
+| PATCH | /api/v1/company/fiscal-periods/:id | Update fiscal period (admin) |
+| DELETE | /api/v1/company/fiscal-periods/:id | Delete fiscal period (admin) |
+| POST | /api/v1/company/fiscal-periods/:id/close | Close fiscal period (admin) |
+| POST | /api/v1/company/fiscal-periods/:id/reopen | Reopen fiscal period (admin) |
+| GET | /api/v1/templates | List journal templates (session) |
+| POST | /api/v1/templates | Create journal template with lines (admin) |
+| GET | /api/v1/templates/:id | Fetch one journal template (session) |
+| PATCH | /api/v1/templates/:id | Update template, replace lines (admin) |
+| DELETE | /api/v1/templates/:id | Delete template (admin) |
+| POST | /api/v1/templates/defaults/apply | Install default template seed (admin) |
+| GET | /api/v1/templates/defaults/status | Default template seed applied status (admin) |
+| POST | /api/v1/templates/:id/usage | Record template usage (admin) |
+| POST | /api/v1/templates/:id/tags | Add template tag (admin) |
+| DELETE | /api/v1/templates/:id/tags/:tag | Remove template tag (admin) |
+| GET | /api/v1/templates/preferences | User template preferences (session) |
+| PUT | /api/v1/templates/:id/preferences | Save user template preference (session) |
+| GET | /api/v1/transactions | List transactions, filter + paginated (session) |
+| POST | /api/v1/transactions | Create DRAFT from template (session) |
+| GET | /api/v1/transactions/:id | Fetch one transaction (session) |
+| GET | /api/v1/transactions/:id/links | Linked entries for a transaction (session) |
+| PATCH | /api/v1/transactions/:id | Update DRAFT transaction (session) |
+| DELETE | /api/v1/transactions/:id | Delete DRAFT transaction (session) |
+| POST | /api/v1/transactions/:id/post | Post DRAFT to journal entries (session) |
+| POST | /api/v1/transactions/:id/void | Void posted transaction with reversal (session) |
+| GET | /api/v1/transactions/preview | Preview formula evaluation per line (session) |
+| GET | /api/v1/transactions/drafts | DRAFT vouchers from operational documents (session) |
+| GET | /api/v1/journals | List posted journal entries (session) |
+| GET | /api/v1/journals/gl/:accountId | General ledger per account (session) |
+| POST | /api/v1/journals/manual | Create manual journal DRAFT (session) |
+| GET | /api/v1/journals/manual/:id | Fetch manual journal (session) |
+| PATCH | /api/v1/journals/manual/:id | Update manual journal DRAFT (session) |
+| POST | /api/v1/journals/manual/:id/post | Post manual journal (session) |
+| GET | /api/v1/reports/tax | PPN output/input report (admin) |
+| GET | /api/v1/reports/general-ledger | Detailed general ledger with opening/entries/closing (admin) |
+| GET | /api/v1/reports/general-ledger/options | General ledger ref type/name filter options (admin) |
+| GET | /api/v1/reports/profit-loss-statement | Multi-period profit & loss statement (admin) |
+| GET | /api/v1/reports/balance-sheet | Balance sheet statement (admin) |
+| GET | /api/v1/reports/trial-balance | Trial balance with opening/period/closing (admin) |
+| GET | /api/v1/reports/gl | Consolidated general ledger per account (admin) |
+| GET | /api/v1/reports/profit-loss | Basic profit & loss report (admin) |
 | GET | /api/v1/app/ping | Liveness of the read API (public) |
 | GET | /api/v1/app/users | Cross-service read API (internal token or admin) |
 | GET | /api/v1/app/roles | Cross-service read API (internal token or admin) |
 | POST | /api/v1/uploads | Upload image (admin, max 5 MiB, png/jpg/jpeg/webp/gif) |
 | DELETE | /api/v1/uploads/:name | Delete uploaded image (admin, idempotent 204) |
+| GET | /api/v1/imports/presets/:preset | Import wizard preset rows (admin) |
+| POST | /api/v1/imports/accounts | Bulk import chart of accounts (admin) |
+| POST | /api/v1/imports/templates | Bulk import journal templates (admin) |
 | PUT | /api/v1/brand | Update brand meta (admin) |
 | PUT | /api/v1/brand/logo | Set or clear the brand logo (admin, stored upload only) |
 | GET | /robots.txt | Crawler instructions, brand-driven (public) |
@@ -418,7 +476,8 @@ src/
   `flex justify-center py-10`, `error` → `ErrorMessage`, `empty` → icon
   centered tanpa border + pesan `shared.noResults` (override prop
   `emptyMessage`) + slot `#action` opsional, lalu default slot untuk
-  `<List>`. `ListFoot` di-guard `v-if="!empty"` di luar `ListState`.
+  `<List>`. `ListPaginator` di-guard `v-if="!store.loading && !store.error && !empty"`
+  di luar `ListState`; filter lewat `FilterDropdown` + chip filter di atas list.
   Prop `icon` harus literal string. Detail: skill `wiring` §List pages.
 - **Ikon**: `lucide-*` (string, via unplugin-icons). Shape:
   `<span class="lucide-log-in size-6" aria-hidden="true" />` atau
