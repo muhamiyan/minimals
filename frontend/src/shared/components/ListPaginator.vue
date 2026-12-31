@@ -90,7 +90,7 @@ function setCount(value: string | number): void {
             :aria-label="t('shared.pageNumber')"
             class="min-w-0"
             variant="ghost"
-            size="sm"
+            size="md"
             :model-value="page"
             min="1"
             :max="maxPages"

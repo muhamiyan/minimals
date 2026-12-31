@@ -5,6 +5,8 @@
  * so the import is typed here instead: tsconfig maps the specifier to this file
  * for the type-checker only, and Vite still bundles the real module.
  */
+export const Accordion: any
+export type AccordionItem = { value: string; title: string }
 export const CommandPalette: any
 export const CommandPaletteEmpty: any
 export const CommandPaletteFooter: any

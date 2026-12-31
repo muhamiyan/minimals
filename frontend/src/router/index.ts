@@ -11,8 +11,15 @@ import AppShell from '@/app/AppShell.vue'
 import { accountRoutes } from '@/features/account/routes'
 import { authRoutes } from '@/features/auth/routes'
 import { useAuthStore } from '@/features/auth/store'
+import { coaRoutes } from '@/features/coa/routes'
 import { dashboardRoutes } from '@/features/dashboard/routes'
+import { importRoutes } from '@/features/import/routes'
+import { printRoutes } from '@/features/print/routes'
+import { reportsRoutes } from '@/features/reports/routes'
+import { settingsRoutes } from '@/features/settings/routes'
 import { setupRoutes } from '@/features/setup/routes'
+import { templatesRoutes } from '@/features/templates/routes'
+import { transactionsRoutes } from '@/features/transactions/routes'
 import { brand } from '@/shared/brand'
 import { authGuard } from './guard'
 
@@ -22,7 +29,17 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: AppShell,
-    children: [...dashboardRoutes, ...accountRoutes],
+    children: [
+      ...dashboardRoutes,
+      ...accountRoutes,
+      ...coaRoutes,
+      ...templatesRoutes,
+      ...transactionsRoutes,
+      ...printRoutes,
+      ...settingsRoutes,
+      ...importRoutes,
+      ...reportsRoutes,
+    ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]

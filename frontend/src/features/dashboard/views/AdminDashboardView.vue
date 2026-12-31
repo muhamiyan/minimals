@@ -114,25 +114,6 @@ onMounted(async () => {
             </p>
           </div>
         </PanelCard>
-
-        <PanelCard class="flex flex-col justify-between gap-3">
-          <div>
-            <div class="text-base-medium text-ink-gray-8">
-              {{ t('dash.adminConsole') }}
-            </div>
-            <p class="text-p-sm text-ink-gray-5">
-              {{ t('dash.adminConsoleHint') }}
-            </p>
-          </div>
-          <Button
-            class="self-start"
-            variant="solid"
-            theme="gray"
-            icon-left="lucide-users"
-            :label="t('dash.manageUsers')"
-            @click="router.push({ name: 'Users' })"
-          />
-        </PanelCard>
       </div>
     </template>
 

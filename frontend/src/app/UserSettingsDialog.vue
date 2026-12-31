@@ -28,6 +28,7 @@ import BrandLogo from '@/shared/components/BrandLogo.vue'
 import PasswordRules from '@/shared/components/PasswordRules.vue'
 import { languageOptions, setTimeFormat, timeFormat } from '@/app/i18n'
 import { brand, type BrandMeta } from '@/shared/brand'
+import { formatDate } from '@/shared/format'
 import LogoCropper from './LogoCropper.vue'
 import { useBrandStore } from './brandStore'
 import { useMenuStore } from './menuStore'
@@ -75,9 +76,7 @@ function onLogout() {
 const memberSince = computed(() => {
   const created = user.value?.createdOn
   if (!created) return '—'
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-    new Date(created),
-  )
+  return formatDate(created) || '—'
 })
 
 const menuBusy = computed(() => menu.saving || !menu.loaded)
@@ -419,7 +418,7 @@ watch([open, activeTab], ([isOpen, tab]) => {
                 </div>
               </div>
               <div class="sm:shrink-0">
-                <Select
+                <Select size="md"
                   v-model="language"
                   :options="languageOptions"
                   :aria-label="t('settings.preferences.language')"
@@ -438,7 +437,7 @@ watch([open, activeTab], ([isOpen, tab]) => {
                 </div>
               </div>
               <div class="sm:shrink-0">
-                <Select
+                <Select size="md"
                   v-model="timeFormatModel"
                   :options="timeFormatOptions"
                   :aria-label="t('settings.preferences.timeFormat')"
@@ -494,7 +493,7 @@ watch([open, activeTab], ([isOpen, tab]) => {
                   >
                     {{ node.label }}
                   </span>
-                  <Switch
+                  <Switch size="md"
                     :model-value="!isHidden(node.key)"
                     :disabled="menuBusy"
                     :aria-label="t('settings.menu.show', { name: node.label })"
@@ -526,27 +525,27 @@ watch([open, activeTab], ([isOpen, tab]) => {
             <p class="text-p-sm leading-5 text-ink-gray-5">
               {{ t('settings.brand.details.help') }}
             </p>
-            <FormControl
+            <FormControl size="md"
               v-model="brandForm.name"
               :label="t('settings.brand.details.name')"
               :placeholder="t('settings.brand.details.namePlaceholder')"
               maxlength="64"
               required
             />
-            <FormControl
+            <FormControl size="md"
               v-model="brandForm.tagline"
               :label="t('settings.brand.details.tagline')"
               :placeholder="t('settings.brand.details.taglinePlaceholder')"
               maxlength="120"
             />
-            <FormControl
+            <FormControl size="md"
               v-model="brandForm.description"
               type="textarea"
               :label="t('settings.brand.details.description')"
               :placeholder="t('settings.brand.details.descriptionPlaceholder')"
               maxlength="300"
             />
-            <FormControl
+            <FormControl size="md"
               v-model="brandForm.siteUrl"
               type="url"
               :label="t('settings.brand.details.siteUrl')"

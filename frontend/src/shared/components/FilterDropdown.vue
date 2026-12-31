@@ -53,9 +53,22 @@ function fieldFor(row: FilterRow): FilterField | undefined {
   return props.fields.find((field) => field.fieldname === row.fieldname)
 }
 
+const CONDITION_LABEL_KEYS: Partial<Record<FilterRow['condition'], string>> =
+  {
+    like: 'shared.conditions.like',
+    'not like': 'shared.conditions.notLike',
+    'is set': 'shared.conditions.isSet',
+    'is not set': 'shared.conditions.isNotSet',
+  }
+
+function conditionLabel(condition: FilterRow['condition']): string {
+  const key = CONDITION_LABEL_KEYS[condition]
+  return key ? t(key) : condition
+}
+
 function conditionOptions(row: FilterRow) {
   return conditionsFor(fieldFor(row)).map((condition) => ({
-    label: condition,
+    label: conditionLabel(condition),
     value: condition,
   }))
 }
@@ -151,14 +164,14 @@ function clear(): void {
             :aria-label="t('shared.filterN', { n: index + 1 })"
             class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)_2rem]"
           >
-            <Select
+            <Select size="md"
               :label="t('shared.filterField')"
               :model-value="row.fieldname"
               :options="fieldOptions"
               class="min-w-0"
               @update:model-value="(value) => update(row, 'fieldname', value)"
             />
-            <Select
+            <Select size="md"
               :label="t('shared.filterCondition')"
               :model-value="row.condition"
               :options="conditionOptions(row)"

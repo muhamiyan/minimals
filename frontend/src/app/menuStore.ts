@@ -31,8 +31,14 @@ export const useMenuStore = defineStore('menu', () => {
 
   const auth = useAuthStore()
   const isAdmin = computed(() => auth.user?.appRole === 'admin')
-  const visibleForRole = (items: NavItem[]) =>
-    items.filter((item) => !item.requireAdmin || isAdmin.value)
+  const visibleForRole = (items: NavItem[]): NavItem[] =>
+    items.flatMap((item) => {
+      if (item.requireAdmin && !isAdmin.value) return []
+      if (!item.children) return [item]
+      const children = visibleForRole(item.children)
+      if (!children.length) return []
+      return [{ ...item, children }]
+    })
 
   const allItems = computed(() => visibleForRole(orderedNavItems(order.value)))
   const items = computed(() =>

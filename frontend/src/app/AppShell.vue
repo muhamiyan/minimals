@@ -91,26 +91,34 @@ const headerMenu = computed(() => [
 // routes opt in via `activeNames`).
 function isNavActive(item: NavItem): boolean {
   const name = String(route.name)
-  return name === item.key || (item.activeNames?.includes(name) ?? false)
+  return (
+    name === item.key ||
+    (item.activeNames?.includes(name) ?? false) ||
+    (item.children?.some((child) => isNavActive(child)) ?? false)
+  )
+}
+
+function toShellNavItem(item: NavItem, labelKey = item.labelKey): ShellNavItem {
+  const entry: ShellNavItem = {
+    key: item.key,
+    label: t(labelKey),
+    icon: item.icon,
+    route: item.route,
+    active: isNavActive(item),
+  }
+  if (item.children?.length) {
+    entry.children = item.children.map((child) => toShellNavItem(child))
+  }
+  return entry
 }
 
 const menuItems = computed<ShellNavItem[]>(() =>
-  menu.items.map((item) => ({
-    key: item.key,
-    label: t(item.labelKey),
-    icon: item.icon,
-    route: item.route,
-    active: isNavActive(item),
-  })),
+  menu.items.map((item) => toShellNavItem(item)),
 )
 const tabItems = computed<ShellNavItem[]>(() =>
-  mobileNavItems(menu.items).map((item) => ({
-    key: item.key,
-    label: t(item.mobileLabelKey ?? item.labelKey),
-    icon: item.icon,
-    route: item.route,
-    active: isNavActive(item),
-  })),
+  mobileNavItems(menu.items).map((item) =>
+    toShellNavItem(item, item.mobileLabelKey ?? item.labelKey),
+  ),
 )
 
 provideShellSearch(useShellSearch(menuItems))
@@ -135,7 +143,6 @@ async function onLogout() {
         <ShellSidebar
           v-show="sidebarVisible"
           :items="menuItems"
-          :section-label="t('menu.section')"
           :collapsible="false"
           width="var(--w-sidebar)"
           class="flex-shrink-0 whitespace-nowrap"
@@ -211,7 +218,7 @@ async function onLogout() {
     </template>
   </MobileShell>
 
-  <MobileMenuSheet :items="menuItems" :title="t('menu.menu')" @logout="onLogout">
+  <MobileMenuSheet :items="menuItems" :title="t('menu.menu')">
     <template #header>
       <SidebarHeader
         :title="brand.name"

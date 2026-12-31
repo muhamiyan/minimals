@@ -11,4 +11,5 @@ export interface ShellNavItem {
   icon: string
   route: RouteDestination
   active?: boolean
+  children?: ShellNavItem[]
 }

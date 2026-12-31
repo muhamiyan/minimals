@@ -98,7 +98,7 @@ function exportData(): void {
   <Dialog v-model:open="open" :title="title ?? t('shared.export')" size="2xl">
     <div class="space-y-5">
       <div class="flex flex-wrap items-end gap-4">
-        <Select
+        <Select size="md"
           :label="t('shared.exportFormat')"
           :model-value="format"
           :options="formatOptions"
@@ -115,7 +115,7 @@ function exportData(): void {
           {{ t('shared.exportColumns') }}
         </p>
         <div class="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-          <Checkbox
+          <Checkbox size="md"
             v-for="column in columns"
             :key="column.key"
             v-model="selected[column.key]"

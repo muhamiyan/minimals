@@ -47,4 +47,8 @@ export default defineConfig(({ command }) => ({
     include: ['frappe-ui > feather-icons'],
     exclude: ['frappe-ui'],
   },
+  test: {
+    environment: 'jsdom',
+    server: { deps: { inline: ['frappe-ui'] } },
+  },
 }))

@@ -61,7 +61,7 @@ export function useShellSearch(
   const entries = computed<SearchEntry[]>(() => {
     const list: SearchEntry[] = []
 
-    for (const item of navItems.value) {
+    const addNavEntry = (item: ShellNavItem, parents: string[] = []) => {
       const isList = item.key === 'Users'
       list.push({
         id: `nav:${item.key}`,
@@ -70,12 +70,17 @@ export function useShellSearch(
           ? t('search.groups.list')
           : t('search.groups.page'),
         label: item.label,
-        keywords: [item.key],
+        keywords: [item.key, ...parents],
         action: () => {
           void router.push(item.route as RouteLocationRaw)
         },
       })
+      for (const child of item.children ?? []) {
+        addNavEntry(child, [...parents, item.label])
+      }
     }
+
+    for (const item of navItems.value) addNavEntry(item)
 
     if (!isAdmin.value) return list
 

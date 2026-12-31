@@ -1,3 +1,5 @@
 export { api } from './client'
 export { emitApiStatus } from './status'
 export { getErrorMessage } from './errors'
+export { collectAllPages } from './pages'
+export type { PageSnapshot } from './pages'

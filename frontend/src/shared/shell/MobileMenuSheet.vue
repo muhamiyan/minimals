@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
-import { useI18n } from 'vue-i18n'
-import { BottomSheet, Icon } from 'frappe-ui'
-import { List, ListCell, ListRow } from 'frappe-ui/list'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { BottomSheet, Icon, ItemListRow } from 'frappe-ui'
 
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { mobileMenuOpen } from './mobile-menu'
@@ -14,13 +12,9 @@ const props = defineProps<{
   title: string
 }>()
 
-const emit = defineEmits<{
-  logout: []
-}>()
-
-const router = useRouter()
-const { t } = useI18n()
 const isDesktop = useMediaQuery('(min-width: 640px)')
+const openGroup = ref('')
+const iconClasses = 'size-5 shrink-0 text-ink-gray-5'
 
 // An imported ref is not assignable in compiled templates, so the sheet binds
 // through a writable computed instead.
@@ -31,61 +25,98 @@ const open = computed({
   },
 })
 
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  openGroup.value =
+    props.items.find((item) => item.children?.length && item.active)?.key ?? ''
+})
+
 // The sheet unmounts above the breakpoint; drop the flag so it does not pop
 // back open when the viewport returns to mobile.
 watch(isDesktop, (desktop) => {
   if (desktop) mobileMenuOpen.value = false
 })
 
-function go(item: ShellNavItem) {
-  mobileMenuOpen.value = false
-  void router.push(item.route as RouteLocationRaw)
+function toggleGroup(key: string) {
+  openGroup.value = openGroup.value === key ? '' : key
 }
 
-function onLogout() {
+function close() {
   mobileMenuOpen.value = false
-  emit('logout')
+}
+
+function routeOf(item: ShellNavItem): RouteLocationRaw {
+  return item.route as RouteLocationRaw
 }
 </script>
 
 <template>
   <BottomSheet v-if="!isDesktop" v-model:open="open" :title="title">
-    <div class="px-2 pb-4">
-      <div v-if="$slots.header" class="px-2 pb-1 pt-1">
-        <slot name="header" />
-      </div>
-      <p class="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-ink-gray-5">
-        {{ t('menu.section') }}
-      </p>
-      <List>
-        <ListRow
-          v-for="item in props.items"
-          :key="item.key"
-          :active="item.active"
-          class="h-11 cursor-pointer rounded-5"
-          @click="go(item)"
-        >
-          <ListCell>
-            <Icon :icon="item.icon" class="size-5 shrink-0 text-ink-gray-5" />
-          </ListCell>
-          <ListCell>
-            <span class="truncate text-base text-ink-gray-8">{{ item.label }}</span>
-          </ListCell>
-        </ListRow>
-      </List>
+    <div
+      class="flex flex-col gap-2 px-2 pb-[max(env(safe-area-inset-bottom),1rem)]"
+    >
+      <slot name="header" />
+      <nav class="flex flex-col gap-0.5" :aria-label="title">
+        <template v-for="item in props.items" :key="item.key">
+          <ItemListRow
+            v-if="item.children?.length"
+            as="button"
+            type="button"
+            size="lg"
+            class="text-start"
+            :active="item.active"
+            :aria-expanded="openGroup === item.key"
+            @click="toggleGroup(item.key)"
+          >
+            <template #prefix>
+              <Icon :icon="item.icon" :class="iconClasses" />
+            </template>
+            <span class="block truncate">{{ item.label }}</span>
+            <template #suffix>
+              <Icon
+                v-if="openGroup === item.key"
+                icon="lucide-chevron-down"
+                class="size-4 text-ink-gray-4"
+              />
+              <Icon
+                v-else
+                icon="lucide-chevron-right"
+                class="size-4 text-ink-gray-4 rtl-rotate-180"
+              />
+            </template>
+          </ItemListRow>
+          <ItemListRow
+            v-else
+            :as="RouterLink"
+            :to="routeOf(item)"
+            size="lg"
+            :active="item.active"
+            @click="close"
+          >
+            <template #prefix>
+              <Icon :icon="item.icon" :class="iconClasses" />
+            </template>
+            <span class="block truncate">{{ item.label }}</span>
+          </ItemListRow>
 
-      <div class="mt-2 border-t border-outline-gray-2 pt-2">
-        <List>
-          <ListRow class="h-11 cursor-pointer rounded-5" @click="onLogout">
-            <ListCell>
-              <Icon icon="lucide-log-out" class="size-5 shrink-0 text-ink-gray-5" />
-            </ListCell>
-            <ListCell>
-              <span class="truncate text-base text-ink-gray-8">{{ t('menu.logout') }}</span>
-            </ListCell>
-          </ListRow>
-        </List>
-      </div>
+          <template v-if="item.children?.length && openGroup === item.key">
+            <ItemListRow
+              v-for="child in item.children"
+              :key="child.key"
+              :as="RouterLink"
+              :to="routeOf(child)"
+              size="lg"
+              :active="child.active"
+              @click="close"
+            >
+              <template #prefix>
+                <span :class="iconClasses" aria-hidden="true" />
+              </template>
+              <span class="block truncate">{{ child.label }}</span>
+            </ItemListRow>
+          </template>
+        </template>
+      </nav>
     </div>
   </BottomSheet>
 </template>

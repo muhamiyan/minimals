@@ -29,20 +29,20 @@ const inputType = computed(() => (props.field?.fieldtype === 'Date' ? 'date' : '
 </script>
 
 <template>
-  <Select
+  <Select size="md"
     v-if="isChoice"
     :model-value="choiceValue"
     :options="field?.options ?? []"
     :aria-label="field?.label"
     @update:model-value="(value) => emit('update:modelValue', value as FilterRow['value'])"
   />
-  <Checkbox
+  <Checkbox size="md"
     v-else-if="field?.fieldtype === 'Check'"
     :model-value="Boolean(modelValue)"
     :label="field?.label"
     @update:model-value="(value) => emit('update:modelValue', Boolean(value))"
   />
-  <TextInput
+  <TextInput size="md"
     v-else
     :model-value="textValue"
     :type="inputType"

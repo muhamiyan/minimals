@@ -19,6 +19,7 @@ export const accountRoutes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: true,
       requiresAdmin: true,
+      pushed: true,
       title: 'User detail',
       description: 'Profile, groups, and status for this user.',
     },

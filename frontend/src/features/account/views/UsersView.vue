@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Badge, Button, Spinner, Tooltip } from 'frappe-ui'
+import { Badge, Button, ScrollArea, Spinner, Tooltip } from 'frappe-ui'
 import AppPageHeader from '@/shared/shell/AppPageHeader.vue'
 import {
   List,
@@ -348,10 +348,12 @@ onMounted(async () => {
                 @click="openCreate"
               />
             </template>
+            <ScrollArea orientation="both" class="-mx-5 h-full min-h-0" viewport-class="px-5 pb-1">
+            <div class="-mx-3 min-w-fit">
             <List
               :row-height="48"
               :columns="columns"
-              class="-mx-3 text-base text-ink-gray-7 list-gap-0 list-row-px-3"
+              class="text-base text-ink-gray-7 list-gap-0 list-row-px-3"
             >
               <ListHead>
                 <ListHeaderCell class="justify-end pe-2">#</ListHeaderCell>
@@ -389,10 +391,10 @@ onMounted(async () => {
                     :per-page="store.perPage"
                     :index="index"
                   />
-                  <ListCell class="text-ink-gray-8">
+                  <ListCell>
                     <div class="flex min-w-0 items-center gap-2">
                       <Tooltip :text="item.fullName || item.username">
-                        <span class="truncate text-base-medium">
+                        <span class="truncate">
                           {{ item.fullName || item.username }}
                         </span>
                       </Tooltip>
@@ -448,6 +450,8 @@ onMounted(async () => {
                 </ListRow>
               </ListRows>
             </List>
+            </div>
+            </ScrollArea>
           </ListState>
         </div>
 

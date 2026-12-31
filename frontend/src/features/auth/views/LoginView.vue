@@ -68,14 +68,14 @@ async function onSubmit() {
 
         <ErrorMessage v-if="errorMessage" :message="errorMessage" />
 
-        <FormControl
+        <FormControl size="md"
           v-model="identifier"
           :label="t('auth.login.identifier')"
           placeholder="abdulah@example.com"
           autocomplete="username"
           required
         />
-        <FormControl
+        <FormControl size="md"
           v-model="password"
           type="password"
           :label="t('field.password')"

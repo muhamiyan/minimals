@@ -7,6 +7,8 @@ declare module 'vue-router' {
     guestOnly?: boolean
     scroll?: boolean
     fullscreen?: boolean
+    /** Phones show a back button instead of the menu. */
+    pushed?: boolean
     title?: string
     description?: string
   }

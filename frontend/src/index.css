@@ -31,11 +31,15 @@ body {
 }
 
 /* A cell is a hard box: its content can shrink and is clipped to the track the
- * header defines, so nothing spills into the next column. */
-[data-slot='list'] [data-slot='list-cell'],
-[data-slot='list'] [data-slot='list-header-cell'] {
+ * header defines, so nothing spills into the next column. Header cells stay
+ * visible so the column resize handle can sit in the gap between columns. */
+[data-slot='list'] [data-slot='list-cell'] {
   min-width: 0;
   overflow: hidden;
+}
+
+[data-slot='list'] [data-slot='list-header-cell'] {
+  min-width: 0;
 }
 
 [data-slot='list'] [data-slot='list-cell'] > *,
@@ -54,4 +58,13 @@ body {
  * scrollport. */
 [data-slot='desktop-shell'] [data-slot='scroll-area-viewport'] {
   overflow-x: auto !important;
+}
+
+/* Required controls share the canonical red outline token across forms and
+ * editable grids, including read-only fields, so required status stays visible. */
+[data-slot='control'][data-required='true'],
+[data-slot='trigger'][data-required='true'] {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--outline-red-3);
 }

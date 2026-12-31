@@ -12,11 +12,14 @@ import {
   Spinner,
   Switch,
   TextInput,
+  dialog,
   toast,
   type DropdownOptions,
 } from 'frappe-ui'
 
 import AppPageHeader from '@/shared/shell/AppPageHeader.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
+import FieldTooltip from '@/shared/components/FieldTooltip.vue'
 import FormSection from '@/shared/components/FormSection.vue'
 import PasswordRules from '@/shared/components/PasswordRules.vue'
 import StatusPill from '@/shared/components/StatusPill.vue'
@@ -90,7 +93,20 @@ onMounted(() => {
 
 watch(() => route.params.id, load)
 
-async function onSave() {
+function onSave() {
+  if (!user.value || saving.value || !isDirty.value) return
+  dialog.confirm({
+    title: t('shared.confirmSaveTitle'),
+    message: t('shared.confirmSaveMessage'),
+    confirmLabel: t('account.saveChanges'),
+    cancelLabel: t('shared.cancel'),
+    onConfirm: async () => {
+      await persistUser()
+    },
+  })
+}
+
+async function persistUser() {
   if (!user.value || saving.value || !isDirty.value) return
   saving.value = true
   formError.value = ''
@@ -287,38 +303,78 @@ async function onResetPassword() {
   </div>
 
   <div v-else-if="user" :class="containerClass">
+    <StatusPill
+      class="mb-3 mt-4 sm:hidden"
+      :status="user.isActive ? t('account.statusActive') : t('account.statusInactive')"
+      :theme="user.isActive ? 'green' : 'gray'"
+    />
     <ErrorMessage v-if="formError" :message="formError" />
 
     <div class="divide-y divide-outline-gray-1">
       <FormSection :title="t('account.sections.profile')" :columns="2">
-        <TextInput
-          v-model="fullName"
-          :label="t('account.fullName')"
-          placeholder="Abdullah"
-          required
-          size="md"
-          variant="outline"
-        />
-        <Select
-          v-model="appRole"
-          :label="t('account.appRole')"
-          :options="appRoleOptions"
-          size="md"
-          variant="outline"
-        />
-        <MultiSelect
-          v-model="roleNames"
-          :label="t('account.roleNames')"
-          :options="roleOptions"
-          :placeholder="t('account.rolesPlaceholder')"
-          size="md"
-          variant="outline"
-        />
-      <Switch
-        v-model="isActive"
-        :label="t('account.isActive')"
-        class="[&>div]:flex-col [&>div]:items-start [&>div]:justify-start [&>div]:gap-y-1.5"
-      />
+        <FieldTooltip :text="t('account.fullNameDesc')">
+          <TextInput
+            v-model="fullName"
+            placeholder="Abdullah"
+            required
+            size="md"
+            variant="outline"
+          >
+            <template #label="{ required }">
+              <FieldLabel
+                :label="t('account.fullName')"
+                :required="required"
+              />
+            </template>
+          </TextInput>
+        </FieldTooltip>
+        <FieldTooltip :text="t('account.appRoleDesc')">
+          <Select
+            v-model="appRole"
+            :options="appRoleOptions"
+            size="md"
+            variant="outline"
+          >
+            <template #label="{ required }">
+              <FieldLabel
+                :label="t('account.appRole')"
+                :required="required"
+              />
+            </template>
+          </Select>
+        </FieldTooltip>
+        <FieldTooltip :text="t('account.roleNamesDesc')">
+          <MultiSelect
+            v-model="roleNames"
+            :options="roleOptions"
+            :placeholder="t('account.rolesPlaceholder')"
+            size="md"
+            variant="outline"
+          >
+            <template #label="{ required }">
+              <FieldLabel
+                :label="t('account.roleNames')"
+                :required="required"
+              />
+            </template>
+          </MultiSelect>
+        </FieldTooltip>
+        <FieldTooltip
+          :text="t('account.isActiveDesc')"
+          wrapper-class="w-auto"
+        >
+          <Switch size="md"
+            v-model="isActive"
+            class="[&>div]:flex-col [&>div]:items-start [&>div]:justify-start [&>div]:gap-y-1.5"
+          >
+            <template #label="{ required }">
+              <FieldLabel
+                :label="t('account.isActive')"
+                :required="required"
+              />
+            </template>
+          </Switch>
+        </FieldTooltip>
     </FormSection>
 
       <FormSection
@@ -331,14 +387,22 @@ async function onResetPassword() {
           :message="resetError"
           class="md:col-span-2"
         />
-        <Password
-          v-model="resetPassword"
-          :label="t('account.newPassword')"
-          placeholder="••••••••"
-          autocomplete="new-password"
-          size="md"
-          variant="outline"
-        />
+        <FieldTooltip :text="t('account.newPasswordDesc')">
+          <Password
+            v-model="resetPassword"
+            placeholder="••••••••"
+            autocomplete="new-password"
+            size="md"
+            variant="outline"
+          >
+            <template #label="{ required }">
+              <FieldLabel
+                :label="t('account.newPassword')"
+                :required="required"
+              />
+            </template>
+          </Password>
+        </FieldTooltip>
         <PasswordRules :password="resetPassword" />
         <Button
           variant="subtle"

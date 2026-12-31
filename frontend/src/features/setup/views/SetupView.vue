@@ -241,14 +241,14 @@ function goToLogin() {
         <ErrorMessage v-if="setup.error" :message="setup.error" class="mt-4" />
 
         <form v-if="step === 1" class="mt-4 space-y-4" @submit.prevent="onTest">
-          <Select
+          <Select size="md"
             v-model="engine"
             :label="t('setup.dbEngine')"
             :options="engineOptions"
           />
 
           <template v-if="isSqlite">
-            <FormControl
+            <FormControl size="md"
               v-model="path"
               :label="t('setup.dbPath')"
               :placeholder="t('setup.dbPathPlaceholder')"
@@ -256,25 +256,25 @@ function goToLogin() {
           </template>
 
           <template v-else>
-            <FormControl
+            <FormControl size="md"
               v-model="host"
               :label="t('setup.host')"
               placeholder="127.0.0.1"
               required
             />
-            <FormControl v-model="port" :label="t('setup.port')" placeholder="5432" />
-            <FormControl
+            <FormControl size="md" v-model="port" :label="t('setup.port')" placeholder="5432" />
+            <FormControl size="md"
               v-model="database"
               :label="t('setup.database')"
               :placeholder="dbSlug"
               required
             />
-            <FormControl
+            <FormControl size="md"
               v-model="dbUsername"
               :label="t('field.username')"
               :placeholder="dbSlug"
             />
-            <FormControl
+            <FormControl size="md"
               v-model="dbPassword"
               type="password"
               :label="t('field.password')"
@@ -312,32 +312,32 @@ function goToLogin() {
           class="mt-4 space-y-4"
           @submit.prevent="goStepFromBrand"
         >
-          <FormControl
+          <FormControl size="md"
             v-model="brandName"
             :label="t('setup.brandName')"
             placeholder="Acme Inc."
             maxlength="64"
             required
           />
-          <FormControl
+          <FormControl size="md"
             v-model="brandTagline"
             :label="t('setup.tagline')"
             :placeholder="t('setup.taglinePlaceholder')"
             maxlength="120"
           />
-          <FormControl
+          <FormControl size="md"
             v-model="brandDescription"
             :label="t('field.description')"
             :placeholder="t('setup.descPlaceholder')"
             maxlength="300"
           />
-          <FormControl
+          <FormControl size="md"
             v-model="brandSiteUrl"
             :label="t('setup.siteUrl')"
             :placeholder="t('setup.siteUrlPlaceholder')"
             maxlength="512"
           />
-          <Select
+          <Select size="md"
             :model-value="lang"
             :label="t('setup.language')"
             :options="languageOptions"
@@ -363,21 +363,21 @@ function goToLogin() {
         </form>
 
         <form v-else class="mt-4 space-y-4" @submit.prevent="onSubmit">
-          <FormControl
+          <FormControl size="md"
             v-model="fullName"
             :label="t('field.fullName')"
             placeholder="Abdullah"
             autocomplete="name"
             required
           />
-          <FormControl
+          <FormControl size="md"
             v-model="username"
             :label="t('field.username')"
             :placeholder="t('setup.usernamePlaceholder')"
             autocomplete="username"
             :error="usernameError"
           />
-          <FormControl
+          <FormControl size="md"
             v-model="email"
             type="email"
             :label="t('field.email')"
@@ -385,7 +385,7 @@ function goToLogin() {
             autocomplete="email"
             required
           />
-          <FormControl
+          <FormControl size="md"
             v-model="adminPassword"
             type="password"
             :label="t('field.password')"

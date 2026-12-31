@@ -10,10 +10,13 @@ import {
   Select,
   Switch,
   TextInput,
+  dialog,
   toast,
 } from 'frappe-ui'
 
 import EditPanel from '@/shared/components/EditPanel.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
+import FieldTooltip from '@/shared/components/FieldTooltip.vue'
 import FormSection from '@/shared/components/FormSection.vue'
 import PasswordRules from '@/shared/components/PasswordRules.vue'
 import { isUsernameValid } from '@/features/auth/validation'
@@ -114,7 +117,21 @@ async function onResetPassword() {
   toast.success(t('account.passwordReset'))
 }
 
-async function onSave() {
+function onSave() {
+  if (saving.value) return
+  if (isCreate.value && usernameError.value) return
+  dialog.confirm({
+    title: t('shared.confirmSaveTitle'),
+    message: t('shared.confirmSaveMessage'),
+    confirmLabel: t('account.saveChanges'),
+    cancelLabel: t('shared.cancel'),
+    onConfirm: async () => {
+      await persist()
+    },
+  })
+}
+
+async function persist() {
   if (saving.value) return
   if (isCreate.value && usernameError.value) return
   saving.value = true
@@ -191,67 +208,121 @@ async function onSave() {
 
       <div class="divide-y divide-outline-gray-1">
         <FormSection v-if="isCreate" :columns="2">
-          <TextInput
-            v-model="email"
-            :label="t('field.email')"
-            type="email"
-            placeholder="abdulah@example.com"
-            required
-            autocomplete="off"
-            size="md"
-            variant="outline"
-          />
-          <TextInput
-            v-model="username"
-            :label="t('field.username')"
-            placeholder="abdulah"
-            :error="usernameError"
-            required
-            autocomplete="off"
-            size="md"
-            variant="outline"
-          />
-          <Password
-            v-model="password"
-            :label="t('field.password')"
-            placeholder="••••••••"
-            required
-            autocomplete="new-password"
-            size="md"
-            variant="outline"
-          />
+          <FieldTooltip :text="t('account.emailDesc')">
+            <TextInput
+              v-model="email"
+              type="email"
+              placeholder="abdulah@example.com"
+              required
+              autocomplete="off"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel :label="t('field.email')" :required="required" />
+              </template>
+            </TextInput>
+          </FieldTooltip>
+          <FieldTooltip :text="t('account.usernameDesc')">
+            <TextInput
+              v-model="username"
+              placeholder="abdulah"
+              :error="usernameError"
+              required
+              autocomplete="off"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('field.username')"
+                  :required="required"
+                />
+              </template>
+            </TextInput>
+          </FieldTooltip>
+          <FieldTooltip :text="t('account.passwordDesc')">
+            <Password
+              v-model="password"
+              placeholder="••••••••"
+              required
+              autocomplete="new-password"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('field.password')"
+                  :required="required"
+                />
+              </template>
+            </Password>
+          </FieldTooltip>
           <PasswordRules :password="password" class="md:col-span-2" />
         </FormSection>
 
         <FormSection :title="t('account.sections.profile')" :columns="2">
-          <TextInput
-            v-model="fullName"
-            :label="t('account.fullName')"
-            placeholder="Abdullah"
-            required
-            size="md"
-            variant="outline"
-          />
-          <Select
-            v-model="appRole"
-            :label="t('account.appRole')"
-            :options="appRoleOptions"
-            size="md"
-            variant="outline"
-          />
-          <MultiSelect
-            v-model="roleNames"
-            :label="t('account.roleNames')"
-            :options="roleOptions"
-            :placeholder="t('account.rolesPlaceholder')"
-            size="md"
-            variant="outline"
-          />
-          <Switch
+          <FieldTooltip :text="t('account.fullNameDesc')">
+            <TextInput
+              v-model="fullName"
+              placeholder="Abdullah"
+              required
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('account.fullName')"
+                  :required="required"
+                />
+              </template>
+            </TextInput>
+          </FieldTooltip>
+          <FieldTooltip :text="t('account.appRoleDesc')">
+            <Select
+              v-model="appRole"
+              :options="appRoleOptions"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('account.appRole')"
+                  :required="required"
+                />
+              </template>
+            </Select>
+          </FieldTooltip>
+          <FieldTooltip :text="t('account.roleNamesDesc')">
+            <MultiSelect
+              v-model="roleNames"
+              :options="roleOptions"
+              :placeholder="t('account.rolesPlaceholder')"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('account.roleNames')"
+                  :required="required"
+                />
+              </template>
+            </MultiSelect>
+          </FieldTooltip>
+          <FieldTooltip
             v-if="!isCreate"
-            v-model="isActive"
-            :label="t('account.isActive')"
-          />
+            :text="t('account.isActiveDesc')"
+            wrapper-class="w-auto"
+          >
+            <Switch size="md" v-model="isActive">
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('account.isActive')"
+                  :required="required"
+                />
+              </template>
+            </Switch>
+          </FieldTooltip>
         </FormSection>
 
         <FormSection
@@ -260,14 +331,22 @@ async function onSave() {
           :columns="1"
         >
           <ErrorMessage v-if="resetError" :message="resetError" />
-          <Password
-            v-model="resetPassword"
-            :label="t('account.newPassword')"
-            placeholder="••••••••"
-            autocomplete="new-password"
-            size="md"
-            variant="outline"
-          />
+          <FieldTooltip :text="t('account.newPasswordDesc')">
+            <Password
+              v-model="resetPassword"
+              placeholder="••••••••"
+              autocomplete="new-password"
+              size="md"
+              variant="outline"
+            >
+              <template #label="{ required }">
+                <FieldLabel
+                  :label="t('account.newPassword')"
+                  :required="required"
+                />
+              </template>
+            </Password>
+          </FieldTooltip>
           <PasswordRules :password="resetPassword" />
           <Button
             variant="subtle"

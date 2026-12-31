@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { DateTimePicker } from 'frappe-ui'
 
 import { timeFormat } from '@/app/i18n'
+import { datePickerFormat } from '@/shared/format'
 
 const props = defineProps<{
   modelValue?: string
@@ -18,11 +19,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const { locale, t } = useI18n()
 
-const displayFormat = computed(() =>
-  timeFormat.value === '12h' || (timeFormat.value === 'auto' && locale.value === 'en')
-    ? 'YYYY-MM-DD hh:mm A'
-    : 'YYYY-MM-DD HH:mm',
-)
+const displayFormat = computed(() => {
+  const time =
+    timeFormat.value === '12h' ||
+    (timeFormat.value === 'auto' && locale.value === 'en')
+      ? 'hh:mm A'
+      : 'HH:mm'
+  return `${datePickerFormat.value} ${time}`
+})
 
 function normalize(value: string): string {
   if (!value) return ''
@@ -45,6 +49,6 @@ const inner = computed({
     :disabled="disabled"
     :placeholder="placeholder ?? t('shared.selectDateTime')"
     :format="displayFormat"
-    :size="size ?? 'sm'"
+    :size="size ?? 'md'"
   />
 </template>

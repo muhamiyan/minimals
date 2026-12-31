@@ -89,14 +89,14 @@ async function onSubmit() {
 
         <ErrorMessage v-if="errorMessage" :message="errorMessage" />
 
-        <FormControl
+        <FormControl size="md"
           v-model="fullName"
           :label="t('field.fullName')"
           placeholder="Abdullah"
           autocomplete="name"
           required
         />
-        <FormControl
+        <FormControl size="md"
           v-model="username"
           :label="t('field.username')"
           placeholder="abdulah"
@@ -104,7 +104,7 @@ async function onSubmit() {
           :error="usernameError"
           required
         />
-        <FormControl
+        <FormControl size="md"
           v-model="email"
           type="email"
           :label="t('field.email')"
@@ -112,7 +112,7 @@ async function onSubmit() {
           autocomplete="email"
           required
         />
-        <FormControl
+        <FormControl size="md"
           v-model="password"
           type="password"
           :label="t('field.password')"

@@ -2,7 +2,12 @@
 import { computed, useSlots } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Button, PageHeader, PageHeaderMobile } from 'frappe-ui'
+import {
+  Button,
+  PageHeader,
+  PageHeaderBackButton,
+  PageHeaderMobile,
+} from 'frappe-ui'
 
 import { pageTitleMap } from '@/app/pageTitles'
 import { brand } from '@/shared/brand'
@@ -16,6 +21,8 @@ import { sidebarVisible, toggleSidebar } from './shell-state'
 const props = defineProps<{
   /** Overrides the header title (desktop) and the centered title (mobile). */
   title?: string
+  /** Overrides the centered title on phones only. */
+  mobileTitle?: string
   /** Optional parent crumb shown as `Parent / Title` on desktop. */
   parent?: { label: string; route: RouteLocationRaw }
 }>()
@@ -50,27 +57,37 @@ const pageTitle = computed(() => {
 
       <PageHeaderNavGroup />
 
-      <div class="flex min-w-0 items-center gap-2">
-        <div class="flex min-w-0 items-center whitespace-nowrap leading-tighter">
-          <template v-if="parent">
+      <div class="flex min-w-0 items-center gap-3">
+        <nav v-if="parent" :aria-label="t('shared.breadcrumb')" class="flex min-w-0">
+          <div
+            class="flex min-w-0 items-center whitespace-nowrap leading-tighter"
+          >
             <RouterLink
               :to="parent.route"
-              class="rounded-4 px-0.5 py-1 text-lg-medium text-ink-gray-5 hover:text-ink-gray-7"
+              class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter text-ink-gray-5 hover:text-ink-gray-7"
             >
               {{ parent.label }}
             </RouterLink>
             <span class="mx-0.5 text-base text-ink-gray-4" aria-hidden="true">
               /
             </span>
-          </template>
-          <h1 class="min-w-0">
-            <span
-              class="block select-none truncate text-lg-semibold text-ink-gray-9"
+            <h1
+              class="flex min-w-0 items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter text-ink-gray-9"
+              aria-current="page"
             >
-              {{ pageTitle }}
-            </span>
-          </h1>
-        </div>
+              <span class="min-w-0 truncate" :title="pageTitle">
+                {{ pageTitle }}
+              </span>
+            </h1>
+          </div>
+        </nav>
+        <h1 v-else class="min-w-0">
+          <span
+            class="block select-none truncate text-lg-semibold text-ink-gray-9"
+          >
+            {{ pageTitle }}
+          </span>
+        </h1>
         <slot name="leading" />
       </div>
 
@@ -85,9 +102,14 @@ const pageTitle = computed(() => {
     </div>
   </PageHeader>
 
-  <PageHeaderMobile v-else :title="pageTitle">
+  <PageHeaderMobile v-else :title="mobileTitle || pageTitle">
     <template #prefix>
-      <div class="flex items-center gap-1">
+      <PageHeaderBackButton
+        v-if="route.meta.pushed"
+        :label="t('menu.back')"
+        fallback-route="/"
+      />
+      <div v-else class="flex items-center gap-1">
         <Button
           variant="ghost"
           icon="lucide-panel-left"
